@@ -81,6 +81,8 @@ def armar(local=False):
         shutil.copy2(_bajar(url, CACHE / "ruedas" / nombre, huella), DIST / "ruedas" / nombre)
     if local:
         _pyodide_local(DIST / "pyodide")
+        w = DIST / "worker.js"
+        w.write_text(w.read_text(encoding="utf-8").replace("const LOCAL = false;", "const LOCAL = true;"), encoding="utf-8")
     total = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file())
     print(f"Sitio armado en {DIST} ({total / 1e6:.1f} MB)")
 

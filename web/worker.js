@@ -3,8 +3,10 @@
 
 const params = new URL(self.location.href).searchParams;
 const PYODIDE_VERSION = "314.0.8";
-// ?pyodide=local: Pyodide servido por el mismo sitio (dist/pyodide, lo baja armar.py --pyodide-local)
-const PYODIDE_URL = params.get("pyodide") === "local"
+// Pyodide servido por el mismo sitio (dist/pyodide): con ?pyodide=local, o siempre si se armó con
+// armar.py --pyodide-local (que cambia LOCAL a true en dist/worker.js)
+const LOCAL = false;
+const PYODIDE_URL = LOCAL || params.get("pyodide") === "local"
   ? new URL("./pyodide/", self.location.href).href
   : `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const PAQUETES = ["numpy", "scipy", "shapely", "pyparsing", "typing-extensions", "fonttools", "micropip"];
