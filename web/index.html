@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>optiWEB · prueba del nesting</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header><strong>optiWEB</strong> · prueba del nesting en el navegador (Fase 0)</header>
+<main>
+  <section class="panel">
+    <p>Tapa de ciclón (pieza real) × <input id="cantidad" type="number" value="100" min="1" max="400"> en plancha
+       1000 × 2000 mm, borde 7, separación 5, giro cada 5°, grilla 4 mm, nivel Normal (24 órdenes + pares 180°).</p>
+    <p>Workers: <input id="workers" type="number" min="1" max="16"> <small id="nucleos"></small></p>
+    <button id="calcular" disabled>Cargando Python…</button>
+    <pre id="registro"></pre>
+  </section>
+  <section id="planchas"></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

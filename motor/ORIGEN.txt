@@ -1,0 +1,20 @@
+OPTIMAX2027 4ccd2a0202f177fad66a45599fb60fae99180580
+nesting.py sha256 b0cd27ebc53328cead7c683df687cbf17a8b963c68fb2981dae37ef67d9ca519
+nesting_motor.py = nesting.py hasta «interfaz (CustomTkinter)», sin 17 líneas:
+  if __name__ == "__main__" and "--vista3d" in sys.argv:
+      # la ventana 3D de rejas y portones (otro proceso, vista3d.py): se atiende antes de cargar numpy, scipy, shapely y la
+      # interfaz, que no usa (29-nov: así abre más rápido; con todo cargado tardaba 1–10 s más)
+      import vista3d
+      vista3d.principal(sys.argv[sys.argv.index("--vista3d") + 1])
+      sys.exit(0)
+  
+  import arrastrar
+  import pantalla
+  import actualizacion
+  import ayuda
+  import pagos
+  import pagos_polar
+  import portones
+  import escaleras
+  import tolvas
+  import plano
