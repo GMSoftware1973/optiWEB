@@ -32,6 +32,10 @@ python herramientas/armar.py                                # dist/ (Pyodide des
 python -m http.server -d dist 8000                          # http://localhost:8000
 ```
 
+Publicada en GitHub Pages: https://gmsoftware1973.github.io/optiWEB/ (`.github/workflows/pages.yml` arma `dist/` con
+cada cambio en `main`; en **Settings → Pages** la fuente tiene que ser **GitHub Actions**). Pyodide viene de
+cdn.jsdelivr.net. Lo publicado es público: cualquiera puede bajar el motor desde el navegador.
+
 Prueba de la Fase 0 (necesita Node con Playwright y Chromium):
 
 ```bash
