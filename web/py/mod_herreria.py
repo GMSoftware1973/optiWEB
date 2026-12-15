@@ -186,6 +186,8 @@ def calcular(mod, pedido_json):
     ps = perfiles(p.get("perfiles"))
     norm = mod.MOTOR.normalizar_item
     items = [norm(x) for x in p.get("items") or []] or [mod.item_nuevo(ps)]
+    if hasattr(mod, "preparar"):
+        items = [mod.preparar(x, ps) for x in items]
     idx = max(0, min(int(p.get("idx") or 0), len(items) - 1))
     corte = C.leer(p.get("corte"), idioma.trad("Ancho del corte de sierra"), 0.0, estricto=False, defecto=3)
     costos = {k: C.leer(p.get(k), k, 0.0, estricto=False, defecto=0) for k in mod.COSTOS}
@@ -211,6 +213,8 @@ def calcular(mod, pedido_json):
 def _calc(mod, p):
     ps = perfiles(p.get("perfiles"))
     items = [mod.MOTOR.normalizar_item(x) for x in p.get("items") or []]
+    if hasattr(mod, "preparar"):
+        items = [mod.preparar(x, ps) for x in items]
     corte = C.leer(p.get("corte"), "corte", 0.0, estricto=False, defecto=3)
     costos = {k: C.leer(p.get(k), k, 0.0, estricto=False, defecto=0) for k in mod.COSTOS}
     margen = C.leer(p.get("margen"), "margen", 0, defecto=1)

@@ -472,7 +472,7 @@ export function crearHerreria(cfg) {
       ${pestanas.length > 1 ? `<nav class="chips">${pestanas.map(([k, t]) => `<button data-gpara="${k}" aria-selected="${k === para}">${esc(t)}</button>`).join("")}</nav>` : ""}
       <button class="enlace" data-a="cerrar-galeria">Diseño libre / cerrar ✕</button></div>
       <div class="h-gal-lista">${ini.galeria[para].map((m) => `<button class="h-gal-modelo" data-modelo="${m.id}" data-para="${para}"
-        aria-pressed="${item()?.modelo === m.id}" title="${esc(m.desc)}"><img src="${m.imagen}" alt="" loading="lazy"><b>${esc(m.nombre)}</b>
+        aria-pressed="${item()?.[ini.campo_modelo || "modelo"] === m.id}" title="${esc(m.desc)}"><img src="${m.imagen}" alt="" loading="lazy"><b>${esc(m.nombre)}</b>
         <small>${esc(m.desc)}</small></button>`).join("")}</div>`;
   }
 

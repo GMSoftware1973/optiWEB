@@ -176,6 +176,52 @@ export const PRUEBAS = {
     await p.waitForTimeout(2500);
     ok("tolvas: guardar y abrir .nesting", !(await p.$eval(`${raiz} [data-fila="boca_d"]`, (e) => e.hidden)));
   },
+  async escaleras(p) {
+    const raiz = 'main[data-modulo="escaleras"]';
+    const oculto = (k) => p.$eval(`${raiz} [data-fila="${k}"]`, (e) => e.hidden);
+    await p.waitForSelector(`${raiz} .m-tarjeta`, { timeout: 120000 });
+    await p.waitForSelector(`${raiz} .h-galeria:not([hidden]) .h-gal-modelo img`);
+    ok("escaleras: abre con la galería (4 tipos)", (await p.$$(`${raiz} .h-gal-modelo`)).length === 4);
+    await p.click(`${raiz} [data-modelo="recta"]`);
+    await p.waitForTimeout(1500);
+    const figs = (await p.$$(`${raiz} .h-dibujo figure`)).length;
+    ok("escaleras: vista lateral y planta", figs === 2, `${figs} vistas`);
+    const polis = (await p.$$(`${raiz} .h-dibujo polygon`)).length;
+    ok("escaleras: dibuja la recta", polis > 30, `${polis} piezas`);
+    ok("escaleras: recta sin campos del descanso", (await oculto("ojo")) && !(await oculto("largo_max")));
+    await p.click(`${raiz} [data-tarjeta="l"]`);
+    await p.waitForTimeout(1500);
+    ok("escaleras: en L aparece «Gira hacia»", !(await oculto("giro")) && (await oculto("largo_max")));
+    await p.selectOption(`${raiz} select[data-k="zanca"]`, "chapa");
+    await p.waitForTimeout(1500);
+    const sinError = !/elegí el perfil del marco/.test(await p.textContent(raiz));
+    ok("escaleras: larguero de chapa con descanso calcula solo", sinError && !(await oculto("esp_zanca")) && (await oculto("perfil_escuadra")));
+    await p.screenshot({ path: `${SALIDA}/m-escaleras.png` });
+    await p.click(`${raiz} [data-p="extra"]`);
+    const ch = (await p.$$(`${raiz} .h-chapas tbody tr`)).length;
+    ok("escaleras: pestaña Chapas", ch >= 3, `${ch} chapas`);
+    await p.click(`${raiz} [data-p="lista"]`);
+    ok("escaleras: lista de corte", (await p.$$(`${raiz} .h-lista tbody tr`)).length >= 2);
+    await p.click(`${raiz} [data-p="3d"]`);
+    await p.waitForSelector(`${raiz} .h-3d canvas`, { timeout: 60000 });
+    await p.waitForTimeout(1500);
+    ok("escaleras: 3D en la pestaña", true);
+    await p.screenshot({ path: `${SALIDA}/m-escaleras-3d.png` });
+    await p.click(`${raiz} [data-p="dibujo"]`);
+    const pdf = await bajar(p, () => p.click(`${barraDe("escaleras")} button.accion`));
+    ok("escaleras: PDF", esPdf(pdf), pdf);
+    const dxf = await bajar(p, () => p.click(`${barraDe("escaleras")} button:text("DXF de las vistas")`));
+    ok("escaleras: DXF de las vistas", readFileSync(dxf).toString().includes("SECTION"), dxf);
+    const nch = await bajar(p, () => p.click(`${barraDe("escaleras")} button:text("Chapas al nesting")`));
+    ok("escaleras: chapas al nesting", /\.(dxf|zip)$/.test(nch), nch);
+    const nest = await bajar(p, () => p.click(`${barraDe("escaleras")} button:text("Guardar .nesting")`));
+    await p.click(`${barraDe("escaleras")} button:text("Nuevo")`);
+    await p.waitForTimeout(1000);
+    await p.click(`${raiz} [data-a="cerrar-galeria"]`);
+    await p.setInputFiles(`${barraDe("escaleras")} input[type=file]`, nest);
+    await p.waitForTimeout(2500);
+    ok("escaleras: guardar y abrir .nesting", !(await oculto("giro")) && !(await oculto("esp_zanca")));
+  },
 };
 
 const servidor = spawn("python3", ["-m", "http.server", puerto, "-d", "dist"], { stdio: "ignore" });
