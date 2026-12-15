@@ -95,8 +95,7 @@ def armar(local=False):
     for ruta in sorted(p for p in DIST.rglob("*") if p.is_file() and "pyodide" not in p.parts):
         huella.update(ruta.read_bytes())
     version = huella.hexdigest()[:10]
-    for nombre in ("index.html", "app.js", "worker.js"):
-        r = DIST / nombre
+    for r in [DIST / n for n in ("index.html", "app.js", "worker.js")] + sorted((DIST / "modulos").glob("*.js")):
         r.write_text(r.read_text(encoding="utf-8").replace("__VERSION__", version), encoding="utf-8")
     total = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file())
     print(f"Sitio armado en {DIST} ({total / 1e6:.1f} MB)")

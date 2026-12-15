@@ -1,5 +1,5 @@
 // Módulo «Guillotina (cizalla)»: rectángulos con cortes de lado a lado y plan de cortes (guillotina.py del escritorio).
-import { $, $$, esc, num, numCampo, memoria, tarjetas, avisos, boton, botonArchivo, demorar, bajarPdf, nombreArchivo } from "./comun.js";
+import { $, $$, esc, num, numCampo, memoria, tarjetas, avisos, boton, botonArchivo, demorar, bajarPdf, nombreArchivo } from "./comun.js?v=__VERSION__";
 
 const INICIAL = { largo: "2440", ancho: "1220", corte: "2", refilado: "0", max_corte: "0", rotar: true,
   material: "", precio_m2: "", kg_m2: "", reparto: false, trabajo: "",

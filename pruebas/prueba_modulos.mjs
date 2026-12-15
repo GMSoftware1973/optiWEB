@@ -73,6 +73,63 @@ export const PRUEBAS = {
     const cant = await p.inputValue(`${raiz} tbody tr:first-child [data-f="2"]`);
     ok("guillotina: guardar y abrir .nesting", filas === 3 && cant === "20", `${filas} filas, 1.ª con ${cant}`);
   },
+
+  async portones(p) {
+    const raiz = 'main[data-modulo="portones"]';
+    await p.waitForSelector(`${raiz} .m-tarjeta`, { timeout: 120000 });
+    await p.waitForSelector(`${raiz} .h-galeria:not([hidden]) .h-gal-modelo img`);
+    ok("portones: abre con la galería de modelos", (await p.$$(`${raiz} .h-gal-modelo`)).length >= 10);
+    await p.screenshot({ path: `${SALIDA}/m-portones-galeria.png` });
+    await p.click(`${raiz} [data-modelo="barrotes_doble"]`);
+    await p.waitForSelector(`${raiz} .h-galeria[hidden]`, { state: "attached" });
+    await p.waitForTimeout(1500);
+    const modelo = await p.textContent(`${raiz} .h-modelo`);
+    ok("portones: modelo elegido", /travesaño doble/.test(modelo), modelo.trim());
+    const polis = (await p.$$(`${raiz} .h-dibujo polygon`)).length;
+    ok("portones: dibuja la elevación", polis > 20, `${polis} piezas`);
+    ok("portones: campos del doble a la vista", await p.isVisible(`${raiz} [data-fila="franja"]`) && !(await p.isVisible(`${raiz} [data-fila="n_trav"]`)));
+    // cambiar a reja de ventana: aparecen «sobresale» y la nota de la reja
+    await p.click(`${raiz} [data-tarjeta="reja_ventana"]`);
+    await p.waitForTimeout(1500);
+    ok("portones: reja de ventana muestra lo que sobresale", await p.isVisible(`${raiz} [data-fila="sob_lat"]`));
+    await p.click(`${raiz} [data-tarjeta="batiente_2"]`);
+    await p.waitForTimeout(1200);
+    await p.fill(`${raiz} input[data-k="ancho"]`, "3500");
+    await p.waitForTimeout(1500);
+    const piezas = await p.textContent(`${raiz} .m-tarjeta b`);
+    ok("portones: cambia el ancho y recalcula", Number(piezas) > 0, piezas + " piezas");
+    await p.check(`${raiz} [data-t="cotas"]`);
+    await p.waitForTimeout(1500);
+    ok("portones: cotas", (await p.$$(`${raiz} .h-dibujo text`)).length > 10);
+    await p.screenshot({ path: `${SALIDA}/m-portones.png` });
+    await p.click(`${raiz} [data-p="lista"]`);
+    const filas = (await p.$$(`${raiz} .h-lista tbody tr`)).length;
+    ok("portones: lista de corte", filas >= 3, `${filas} marcas`);
+    await p.click(`${raiz} [data-p="barras"]`);
+    ok("portones: barras por perfil", (await p.$$(`${raiz} [data-pp="barras"] h4`)).length >= 2);
+    await p.click(`${raiz} [data-p="3d"]`);
+    await p.waitForSelector(`${raiz} .h-3d canvas`, { timeout: 60000 });
+    ok("portones: 3D en la pestaña", true);
+    await p.waitForTimeout(1500);
+    await p.screenshot({ path: `${SALIDA}/m-portones-3d.png` });
+    await p.click(`${raiz} [data-p="dibujo"]`);
+    await p.click(`${raiz} [data-a="duplicar"]`);
+    await p.waitForTimeout(1500);
+    ok("portones: duplicar ítem", (await p.$$(`${raiz} .h-items li`)).length === 2);
+    const pdf = await bajar(p, () => p.click(`${barraDe("portones")} button.accion`));
+    ok("portones: PDF", esPdf(pdf), pdf);
+    const dxf = await bajar(p, () => p.click(`${barraDe("portones")} button:text("DXF de las vistas")`));
+    ok("portones: DXF", readFileSync(dxf).toString().includes("SECTION"), dxf);
+    const nest = await bajar(p, () => p.click(`${barraDe("portones")} button:text("Guardar .nesting")`));
+    await p.click(`${barraDe("portones")} button:text("Nuevo")`);
+    await p.waitForTimeout(1000);
+    await p.click(`${raiz} [data-a="cerrar-galeria"]`);
+    await p.setInputFiles(`${barraDe("portones")} input[type=file]`, nest);
+    await p.waitForTimeout(2500);
+    const items = (await p.$$(`${raiz} .h-items li`)).length;
+    const ancho = await p.inputValue(`${raiz} input[data-k="ancho"]`);
+    ok("portones: guardar y abrir .nesting", items === 2 && ancho === "3500", `${items} ítems, ancho ${ancho}`);
+  },
 };
 
 const servidor = spawn("python3", ["-m", "http.server", puerto, "-d", "dist"], { stdio: "ignore" });
@@ -94,7 +151,7 @@ try {
       await p.screenshot({ path: `${SALIDA}/m-${m}-falla.png` });
     }
   }
-  ok("sin errores en la consola", !errores.length, errores.join(" | "));
+  ok("sin errores en la consola", !errores.length, [...new Set(errores)].slice(0, 5).join(" | "));
 } finally {
   await navegador.close();
   servidor.kill();

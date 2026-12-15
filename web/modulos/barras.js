@@ -1,5 +1,5 @@
 // Módulo «Barras, tubos y angulares»: cómo cortar las barras para aprovecharlas mejor (barras.py del escritorio).
-import { $, $$, esc, num, numCampo, memoria, tarjetas, avisos, boton, botonArchivo, demorar, bajarPdf, nombreArchivo } from "./comun.js";
+import { $, $$, esc, num, numCampo, memoria, tarjetas, avisos, boton, botonArchivo, demorar, bajarPdf, nombreArchivo } from "./comun.js?v=__VERSION__";
 
 const INICIAL = { material: "", largo: "6000", corte: "3", precio: "", kg_m: "", reparto: false, trabajo: "",
   filas: [["1200", "2"], ["800", "3"], ["450", "1"]] };
