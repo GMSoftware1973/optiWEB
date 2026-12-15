@@ -9,7 +9,7 @@ import { $, $$, esc, num, numCampo, memoria, tarjetas, avisos, boton, botonArchi
  */
 export function crearHerreria(cfg) {
   let ctx, mem, est, raiz, ini, ultimo = null, pestana = "dibujo", sel = null, pedido = 0, en3d = false, pedido3d = 0;
-  const INICIAL = { items: [], idx: 0, corte: "3", margen: "1", cotas: false, filtro: "Todos", trabajo: "", perfiles: [],
+  const INICIAL = { items: [], idx: 0, corte: "3", margen: "1", cotas: !!cfg.cotas, filtro: "Todos", trabajo: "", perfiles: [],
     ...Object.fromEntries(cfg.costos.map(([k, , v]) => [k, v])) };
   const py = (f) => `${cfg.py}.${f}`;
 
@@ -62,6 +62,7 @@ export function crearHerreria(cfg) {
     est = mem.datos;
     raiz.innerHTML = PLANTILLA;
     raiz.classList.add("herreria");
+    if (cfg.dibujoLado) $(".h-dibujo", raiz).classList.add("lado");
     ini = await ctx.pedir(py("inicio"));
     boton(c.barra, "Nuevo", { al: nuevo, titulo: "Trabajo nuevo" });
     botonArchivo(c.barra, "Abrir…", ".nesting", abrir, `Proyecto de ${cfg.nombre.toLowerCase()} de optiMAX (.nesting)`);
@@ -99,6 +100,7 @@ export function crearHerreria(cfg) {
       if (!k) return;
       const tipo = el.dataset.tipo;
       if (tipo === "texto") item()[k] = el.value;
+      else if (tipo === "casilla") item()[k] = el.checked;
       else if (tipo === "num" || tipo === "entero") {
         let v;
         try { v = ctx.leerNumero(el.value); } catch { v = NaN; }
@@ -269,6 +271,7 @@ export function crearHerreria(cfg) {
       return `<label class="h-fila" data-fila="${k}">${rot}<select data-k="${k}">${c.vacio ? `<option value="">${esc(c.vacio)}</option>` : ""}${grupos}</select></label>
         <div class="h-fila h-frente" data-fila="${k}-frente"><span class="h-rot">Frente</span><span class="segmentos"></span></div>`;
     }
+    if (c.tipo === "casilla") return `<label class="h-fila casilla" data-fila="${k}"><input type="checkbox" data-k="${k}" data-tipo="casilla">${rot}</label>`;
     if (c.tipo === "texto") return `<label class="h-fila" data-fila="${k}">${rot}<input data-k="${k}" data-tipo="texto" maxlength="60"></label>`;
     const paso = c.paso ?? 1;
     return `<label class="h-fila" data-fila="${k}">${rot}<span class="h-num">
@@ -291,6 +294,7 @@ export function crearHerreria(cfg) {
     const el = $(`[data-k="${c.k}"]:not(button)`, fila);
     if (el && document.activeElement !== el) {
       if (c.tipo === "num" || c.tipo === "entero") { el.value = numCampo(v); el.classList.remove("malo"); }
+      else if (c.tipo === "casilla") el.checked = !!v;
       else if (el.tagName === "SELECT" && c.tipo === "perfil" && v && ![...el.options].some((o) => o.value === v)) {
         el.prepend(new Option(v, v)); el.value = v;
       } else el.value = v ?? "";

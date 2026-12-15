@@ -130,6 +130,52 @@ export const PRUEBAS = {
     const ancho = await p.inputValue(`${raiz} input[data-k="ancho"]`);
     ok("portones: guardar y abrir .nesting", items === 2 && ancho === "3500", `${items} ítems, ancho ${ancho}`);
   },
+  async tolvas(p) {
+    const raiz = 'main[data-modulo="tolvas"]';
+    await p.waitForSelector(`${raiz} .m-tarjeta`, { timeout: 120000 });
+    await p.waitForSelector(`${raiz} .h-galeria:not([hidden]) .h-gal-modelo img`);
+    ok("tolvas: abre con la galería (2 modelos)", (await p.$$(`${raiz} .h-gal-modelo`)).length === 2);
+    await p.click(`${raiz} [data-modelo="rect"]`);
+    await p.waitForTimeout(1500);
+    const figs = (await p.$$(`${raiz} .h-dibujo figure`)).length;
+    ok("tolvas: vista frontal y planta", figs === 2, `${figs} vistas`);
+    const cap = await p.textContent(`${raiz} .m-tarjeta b`);
+    ok("tolvas: capacidad 1.000 l", /1\.000 l/.test(cap), cap);
+    ok("tolvas: cotas de entrada", (await p.$$(`${raiz} .h-dibujo text`)).length > 6);
+    ok("tolvas: casilla de esquinas en la rectangular", await p.isVisible(`${raiz} [data-fila="ang_esquinas"]`));
+    const antes = await p.textContent(raiz);
+    await p.check(`${raiz} input[data-k="ang_esquinas"]`);
+    await p.waitForTimeout(1500);
+    const despues = await p.textContent(raiz);
+    ok("tolvas: con esquinas ya no avisa los 35,3°", /35,3°/.test(antes) && !/Activá «Cumplir/.test(despues));
+    await p.screenshot({ path: `${SALIDA}/m-tolvas.png` });
+    await p.click(`${raiz} [data-a="galeria"]`);
+    await p.click(`${raiz} [data-modelo="circ"]`);
+    await p.waitForTimeout(1500);
+    const oculto = (k) => p.$eval(`${raiz} [data-fila="${k}"]`, (e) => e.hidden);
+    ok("tolvas: circular muestra boca Ø y no los lados", !(await oculto("boca_d")) && (await oculto("lado_a")));
+    await p.click(`${raiz} [data-p="extra"]`);
+    const ch = (await p.$$(`${raiz} .h-chapas tbody tr`)).length;
+    ok("tolvas: pestaña Chapas", ch >= 2, `${ch} chapas`);
+    await p.screenshot({ path: `${SALIDA}/m-tolvas-chapas.png` });
+    await p.click(`${raiz} [data-p="3d"]`);
+    await p.waitForSelector(`${raiz} .h-3d canvas`, { timeout: 60000 });
+    await p.waitForTimeout(1500);
+    ok("tolvas: 3D en la pestaña", true);
+    await p.screenshot({ path: `${SALIDA}/m-tolvas-3d.png` });
+    await p.click(`${raiz} [data-p="dibujo"]`);
+    const pdf = await bajar(p, () => p.click(`${barraDe("tolvas")} button.accion`));
+    ok("tolvas: PDF", esPdf(pdf), pdf);
+    const dxf = await bajar(p, () => p.click(`${barraDe("tolvas")} button:text("Chapas al nesting")`));
+    ok("tolvas: DXF de las chapas", readFileSync(dxf).toString().includes("SECTION"), dxf);
+    const nest = await bajar(p, () => p.click(`${barraDe("tolvas")} button:text("Guardar .nesting")`));
+    await p.click(`${barraDe("tolvas")} button:text("Nuevo")`);
+    await p.waitForTimeout(1000);
+    await p.click(`${raiz} [data-a="cerrar-galeria"]`);
+    await p.setInputFiles(`${barraDe("tolvas")} input[type=file]`, nest);
+    await p.waitForTimeout(2500);
+    ok("tolvas: guardar y abrir .nesting", !(await p.$eval(`${raiz} [data-fila="boca_d"]`, (e) => e.hidden)));
+  },
 };
 
 const servidor = spawn("python3", ["-m", "http.server", puerto, "-d", "dist"], { stdio: "ignore" });
