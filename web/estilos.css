@@ -580,3 +580,53 @@ input.malo { border-color: var(--error) !important; background: #fde8e8; }
 .h-sec h3 { margin: 1rem 0 .5rem; }
 .h-sec.h-grupo { border-top: 0; padding: 0; }
 .h-secciones button[hidden] { display: none; }
+
+/* ================================================================ celular (pedido de Max, 15-dic) */
+main > *, main.modulo > *, .m-vista > *, .vista > * { min-width: 0; }
+@media (max-width: 700px) {
+  body { height: auto; min-height: 100vh; }
+  input, select, textarea { font-size: 16px; }   /* iOS no agranda la página al tocar un campo */
+  .barra { flex-wrap: wrap; gap: .45rem; padding: .45rem .6rem; }
+  .barra h1, .logo { margin: 0; font-size: 1.2rem; }
+  .barra .cuenta { margin-left: auto; padding-inline: .8rem; }
+  .barra button, .barra .boton { white-space: nowrap; }
+  button.modulos { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
+  .barra .acciones:not([hidden]) {
+    order: 10; flex: 1 0 100%; flex-wrap: wrap; gap: .3rem;
+  }
+  .barra .acciones button, .barra .acciones .boton { padding: .38rem .6rem; }
+  .acciones > *, .acciones-modulo > * { flex: 0 0 auto; }
+  .acciones > .acciones-modulo { flex: 1 1 100%; min-width: 0; }
+  .acciones-modulo { flex-wrap: wrap; gap: .3rem; }
+  main, main.modulo { padding: .5rem; gap: .5rem; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .panel, .m-panel { overflow: visible; }
+  .hojas { max-height: none; }
+  .area { min-height: 60vh; }
+  /* íconos de las secciones arriba y en una fila, como signWEB en el celular */
+  .pestanas { order: -1; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(50px, 1fr);
+    overflow-x: auto; scrollbar-width: thin; gap: 4px; padding: 5px;
+    border-top: 0; border-bottom: 1px solid var(--borde); }
+  .pestanas button { aspect-ratio: auto; padding: 6px 2px; gap: 2px; font-size: .64rem; border-radius: 7px; }
+  .pestanas svg { width: 22px; height: 22px; }
+  .h-hojas { max-height: 60vh; }
+  .m-pestanas { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+  .m-pestanas button { white-space: nowrap; flex: 0 0 auto; }
+  .m-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m-tarjeta b { font-size: 1.15rem; }
+  .m-hoja { padding: .5rem; min-height: 50vh; }
+  .h-dibujo svg, .f-svg, .m-hoja svg { max-width: 100%; height: auto; }
+  .h-dibujo.lado { grid-template-columns: 1fr; display: grid; }
+  .h-fila { grid-template-columns: 1fr minmax(0, 60%); }
+  dialog { max-width: 100vw; max-height: 100dvh; margin: 0; width: 100vw; height: 100dvh; border-radius: 0; }
+  .m-botones button { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 700px) {
+  /* Crear pieza: todo en una columna que se desplaza entera (figuras en fila, formulario, vista) */
+  dialog.crear { width: 100vw; height: 100dvh; max-height: 100dvh; }
+  .cuerpo-crear { display: block; overflow-y: auto; }
+  .catalogo { display: flex; gap: .35rem; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--borde); }
+  .catalogo button { flex: 0 0 118px; }
+  .catalogo h4 { display: none; }
+  .form-crear { overflow: visible; border-right: 0; }
+  .marco-previa { min-height: 320px; height: 55vh; }
+}
