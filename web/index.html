@@ -1,24 +1,193 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>optiWEB · prueba del nesting</title>
-<meta name="claude:search" content="Prueba de optiMAX en el navegador: distribuye 100 tapas de ciclón en planchas de chapa con el motor de nesting en Python (Pyodide) repartido en varios Web Workers, y muestra el tiempo y las planchas dibujadas.">
-<link rel="stylesheet" href="estilos.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="claude:search" content="optiWEB optiMAX nesting chapa plasma CNC navegador">
+  <title>optiWEB · Nesting de chapa para plasma, láser y CNC</title>
+  <link rel="stylesheet" href="estilos.css?v=__VERSION__">
 </head>
 <body>
-<header><strong>optiWEB</strong> · prueba del nesting en el navegador (Fase 0)</header>
-<main>
-  <section class="panel">
-    <p>Tapa de ciclón (pieza real) × <input id="cantidad" type="number" value="100" min="1" max="400"> en plancha
-       1000 × 2000 mm, borde 7, separación 5, giro cada 5°, grilla 4 mm, nivel Normal (24 órdenes + pares 180°).</p>
-    <p>Workers: <input id="workers" type="number" min="1" max="16"> <small id="nucleos"></small></p>
-    <button id="calcular" disabled>Cargando Python…</button>
-    <pre id="registro"></pre>
-  </section>
-  <section id="planchas"></section>
-</main>
-<script type="module" src="app.js"></script>
+  <header class="barra">
+    <h1 class="logo" aria-label="optiWEB"><span>opti</span><b>WEB</b></h1>
+    <nav class="acciones">
+      <button id="btn-deshacer" disabled title="Deshacer (Ctrl + Z)" aria-label="Deshacer">↶</button>
+      <button id="btn-rehacer" disabled title="Rehacer (Ctrl + Y)" aria-label="Rehacer">↷</button>
+      <button id="btn-nuevo" disabled>Nuevo</button>
+      <label class="boton archivo apagado" id="btn-abrir" title="Proyecto .nesting de optiMAX o piezas DXF">Abrir…
+        <input id="abrir" type="file" accept=".nesting,.dxf" multiple disabled>
+      </label>
+      <button id="btn-guardar" disabled title="Guardar el trabajo como .nesting (se abre también en optiMAX)">Guardar .nesting</button>
+      <button id="btn-calcular" class="principal" disabled title="Distribuir las piezas en las planchas (Ctrl + Enter)">▶ Calcular</button>
+      <div class="menu" id="menu-exportar">
+        <button id="btn-exportar" class="accion" disabled aria-haspopup="true" aria-expanded="false">Exportar ▾</button>
+        <div class="desplegable" role="menu" hidden>
+          <button data-exportar="todas" role="menuitem">DXF R12 · todas las planchas <small>(FastCAM, AutoCAD)</small></button>
+          <button data-exportar="actual" role="menuitem">DXF R12 · la plancha que se ve</button>
+        </div>
+      </div>
+    </nav>
+    <p id="estado" role="status">Cargando el motor…</p>
+    <button id="btn-rendimiento" class="icono" title="Rendimiento" aria-label="Rendimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.5-6"/><path d="M6.5 13.5l1 .6M12 8.5v1.2M17.5 13.5l-1 .6"/></svg></button>
+    <button id="btn-cuenta" class="cuenta" disabled title="Cuentas y versión PRO: próximamente">Ingresar</button>
+  </header>
+
+  <main>
+    <aside class="panel" id="panel" aria-label="Trabajo de chapa">
+      <div class="hojas" id="hojas">
+      <details data-hoja="piezas" open>
+        <summary>Piezas</summary>
+        <div class="agregar-piezas">
+          <label class="boton secundario archivo apagado" id="btn-dxf" title="Uno o varios DXF; un DXF con varias piezas se separa solo">＋ DXF…
+            <input id="dxf" type="file" accept=".dxf" multiple disabled>
+          </label>
+          <button id="btn-crear" class="secundario" disabled>✚ Crear pieza…</button>
+          <a class="boton secundario" href="https://gmsoftware1973.github.io/signWEB/" target="_blank" rel="noopener"
+             title="Carteles calados en signWEB: exportá el DXF y agregalo acá">Carteles ↗</a>
+        </div>
+        <p id="resumen-piezas" class="nota"></p>
+        <ul id="lista-piezas"></ul>
+        <div id="sin-piezas" class="sin-piezas">
+          <p>Agregá piezas: DXF, Crear pieza o arrastrá los archivos acá.</p>
+          <button id="btn-ejemplo" class="enlace" disabled>Probar con un ejemplo (tapa de ciclón × 100)</button>
+        </div>
+      </details>
+
+      <details data-hoja="plancha">
+        <summary>Plancha</summary>
+        <div class="chips" id="presets" role="group" aria-label="Medidas de plancha">
+          <button data-preset="1000×2000">1000×2000</button>
+          <button data-preset="1220×2440">1220×2440</button>
+          <button data-preset="1500×3000">1500×3000</button>
+          <button data-preset="Otra">Otra</button>
+        </div>
+        <div class="campos" data-campos="W=Ancho (mm)|H=Alto (mm)"></div>
+        <button class="secundario ancho" id="btn-girar">⇄ Girar plancha</button>
+        <h3>Corte</h3>
+        <div class="campos" data-campos="borde=Borde de seguridad (mm)|sep=Separación (mm)|sob_min=Sobrante útil mín. (mm)"></div>
+        <p class="nota">Separación = distancia entre cortes. El sobrante es el retazo libre al final de la plancha:
+          si es más angosto que el mínimo, se cuenta como desperdicio.</p>
+      </details>
+
+      <details data-hoja="calculo">
+        <summary>Cálculo</summary>
+        <h3>Profundidad de cálculo</h3>
+        <div id="niveles" class="niveles" role="radiogroup"></div>
+        <label class="campo">Rotaciones
+          <select data-campo="rot"></select>
+        </label>
+        <label class="campo">Empuje
+          <select data-campo="emp"></select>
+        </label>
+        <label class="casilla"><input data-campo="aguj" type="checkbox"> Piezas dentro de agujeros</label>
+        <p class="nota" id="nota-workers"></p>
+      </details>
+
+      <details data-hoja="exportar">
+        <summary>Exportar</summary>
+        <label class="campo">Nombre de los archivos <input id="nombre-archivo" type="text" value="plancha" maxlength="80"></label>
+        <label class="casilla"><input id="exp-contorno" type="checkbox" checked> Contorno de la plancha (capa PLANCHA)</label>
+        <label class="casilla"><input id="exp-sobrante" type="checkbox" checked> Línea del sobrante (capa SOBRANTE)</label>
+        <p class="nota">Un DXF R12 por plancha, en el orden de corte optimizado (agujeros antes que el contorno, desde
+          abajo a la izquierda), como lo exporta optiMAX. Cada archivo se vuelve a leer y se compara pieza por pieza
+          antes de bajarlo.</p>
+        <div class="botones-exportar">
+          <button class="accion" data-exportar="todas" disabled>DXF de todas las planchas</button>
+          <button class="secundario" data-exportar="actual" disabled>Solo la que se ve</button>
+        </div>
+      </details>
+      </div>
+
+      <nav class="pestanas" id="pestanas" role="tablist" aria-label="Secciones">
+        <button role="tab" data-pestana="piezas" title="Piezas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 12h7v7h-7z"/><circle cx="16.5" cy="7.5" r="3"/><path d="M4 15l3.5 5H4z"/></svg><span>Piezas</span></button>
+        <button role="tab" data-pestana="plancha" title="Plancha"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 9h18M8 5v14" stroke-dasharray="2 2"/></svg><span>Plancha</span></button>
+        <button role="tab" data-pestana="calculo" title="Cálculo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.5-6"/></svg><span>Cálculo</span></button>
+        <button role="tab" data-pestana="exportar" title="Exportar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 17v3h14v-3"/></svg><span>Exportar</span></button>
+      </nav>
+    </aside>
+
+    <section class="vista" aria-label="Planchas">
+      <div class="encabezado-vista">
+        <nav id="hojas-planchas" class="chips" role="tablist" aria-label="Planchas"></nav>
+        <p id="datos" class="datos"></p>
+      </div>
+      <div class="area">
+        <span class="esquina-regla">mm</span>
+        <canvas id="regla-x" class="regla" aria-hidden="true"></canvas>
+        <canvas id="regla-y" class="regla" aria-hidden="true"></canvas>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button id="zoom-menos" title="Alejar (−)" aria-label="Alejar">−</button>
+          <span id="zoom-valor">100 %</span>
+          <button id="zoom-mas" title="Acercar (+)" aria-label="Acercar">+</button>
+          <button id="zoom-ajustar" title="Ajustar a la pantalla (0)">Ajustar</button>
+        </div>
+        <div id="progreso" class="progreso" hidden><div></div></div>
+        <div id="lienzo" tabindex="0" title="La rueda del mouse acerca y aleja; arrastrando se mueve la vista."><p class="vacio">Cargando el motor de optiMAX…</p></div>
+      </div>
+      <div class="leyenda" aria-hidden="true">
+        <span><i class="chapa"></i>Plancha</span><span><i class="pieza"></i>Piezas</span><span><i class="util"></i>Borde de seguridad</span><span><i class="sobra"></i>Sobrante útil</span>
+        <span class="ayuda-arrastre">Pasá el mouse sobre una pieza para ver cuál es</span>
+      </div>
+      <div id="avisos" hidden><ul></ul></div>
+    </section>
+  </main>
+
+  <dialog id="dialogo-crear" class="crear" aria-labelledby="titulo-crear">
+    <header>
+      <h2 id="titulo-crear">Crear pieza</h2>
+      <button class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </header>
+    <div class="cuerpo-crear">
+      <nav id="catalogo" class="catalogo" aria-label="Figuras"></nav>
+      <form id="form-crear" class="form-crear" autocomplete="off">
+        <h3 id="nombre-figura"></h3>
+        <div id="campos-figura"></div>
+        <h4>Chapa</h4>
+        <div class="campos">
+          <label class="campo" id="campo-espesor">Espesor (mm) <input id="crear-espesor" type="text" value="2"></label>
+          <label class="campo">Cantidad <input id="crear-cantidad" type="text" value="1"></label>
+          <label class="campo" id="campo-muesca">Muescas en V (mm, vacío = sin) <input id="crear-muesca" type="text" value=""></label>
+          <label class="campo">Nombre (opcional) <input id="crear-nombre" type="text" maxlength="80"></label>
+        </div>
+      </form>
+      <div class="previa-crear">
+        <div id="previa" class="previa"></div>
+        <p id="previa-leyenda" class="leyenda-previa"></p>
+        <ul id="notas-crear"></ul>
+        <div class="pie-crear">
+          <span id="pro-crear" class="sello-pro" hidden>PRO</span>
+          <button id="btn-agregar-creada" class="principal">＋ Agregar al nesting</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-rendimiento" class="rendimiento" aria-labelledby="titulo-rendimiento">
+    <header>
+      <h2 id="titulo-rendimiento">Rendimiento</h2>
+      <button class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </header>
+    <div class="cuerpo-rendimiento">
+      <table id="mediciones"><tbody></tbody></table>
+      <p class="nota">Medido en este navegador. Cada worker es un núcleo que calcula pasadas en paralelo, como los
+        procesos de optiMAX en el escritorio. Para usar otra cantidad: agregá ?workers=N a la dirección.</p>
+    </div>
+  </dialog>
+
+  <div id="carga" class="carga" role="dialog" aria-modal="true" aria-labelledby="carga-titulo" aria-describedby="carga-paso">
+    <div class="carga-caja">
+      <p class="logo grande"><span>opti</span><b>WEB</b></p>
+      <p id="carga-titulo" class="carga-sub">Nesting de chapa para plasma, láser y CNC</p>
+      <div class="carga-pista" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="carga-barra"></div>
+      </div>
+      <p class="carga-linea"><span id="carga-paso">Preparando…</span><span id="carga-pct">0 %</span></p>
+      <p class="carga-nota" id="carga-nota">El motor de optiMAX corre en tu navegador, en varios núcleos a la vez.
+        La primera vez baja unos 35 MB; después arranca más rápido.</p>
+      <button id="carga-recargar" class="principal" hidden>Recargar la página</button>
+    </div>
+  </div>
+
+  <script src="app.js?v=__VERSION__"></script>
 </body>
 </html>

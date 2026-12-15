@@ -33,6 +33,7 @@ import importlib as _importlib
 class _Diferido:
     def __init__(self, nombre):
         self._nombre = nombre
+        self.__name__ = nombre      # _validar_opciones_proyecto lo lee sin importar el módulo
 
     def __getattr__(self, atributo):
         return getattr(_importlib.import_module(self._nombre), atributo)

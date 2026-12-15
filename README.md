@@ -4,8 +4,11 @@ optiMAX en el navegador. Los motores de cálculo de optiMAX (Python) corren en l
 [Pyodide](https://pyodide.org) (Python en WebAssembly); la interfaz se hace de nuevo en HTML / JS.
 Plan completo: «optiMAX en la web: evaluación y plan» (Claude Doc del proyecto).
 
-**Estado: Fase 0 (prueba del nesting).** Una página que reparte el nesting de optiMAX entre varios Web Workers y lo
-compara con el escritorio. Todavía no hay interfaz de trabajo, cuentas ni licencia.
+**Estado: módulo Chapa y nesting** (armado como signWEB: barra arriba, panel con pestañas Piezas / Plancha / Cálculo /
+Exportar, vista grande de las planchas con reglas y zoom). Piezas desde DXF (un DXF con varias piezas se separa solo),
+Crear pieza (formas básicas y desarrollos de chapa), deshacer, cálculo repartido entre varios Web Workers, DXF R12
+verificado por plancha, guardar y abrir `.nesting` (el mismo formato de optiMAX). Sin cuentas todavía: se comporta como
+la **DEMO** del escritorio (niveles Rápido y Normal; los desarrollos salvo la curva por sectores son PRO).
 
 ## Cómo está armado
 
@@ -14,11 +17,16 @@ motor/            Sacado SIN CAMBIOS del cálculo de OPTIMAX2027 (ver motor/ORIG
                   nesting_motor.py = nesting.py hasta «interfaz (CustomTkinter)» sin los import de la ventana;
                   idioma.py, tema.py, dxf_salida.py, corte.py y desarrollos/ tal cual
 web/              index.html, app.js (reparte el trabajo entre workers), worker.js (Pyodide), estilos.css
-web/py/           puente.py (lo que llama la página) y ejemplos.py (la tapa de ciclón de las pruebas)
+web/py/           puente.py (lo que llama la página: trabajo de chapa, Crear pieza, cálculo, exportar, .nesting)
+                  y ejemplos.py (la tapa de ciclón del ejemplo)
 herramientas/     sincronizar_motor.py (trae el motor de OPTIMAX2027), armar.py (arma dist/)
 pruebas/          medir_escritorio.py (referencia) y prueba_navegador.mjs (Chromium con Playwright)
 ```
 
+- El worker 0 guarda el trabajo abierto (piezas, deshacer, resultado); los demás solo calculan pasadas.
+- Workers por defecto: la mitad de los hilos del equipo (`?workers=N` para cambiarlo). Medido por Max (i7, 16 hilos):
+  con 15 workers cada pasada tardó 24,5 s contra 12,5 s con 3 en la nube; más workers que núcleos físicos no rinde.
+- Tope de tiempo de cada nivel en la web = el doble del escritorio (cada pasada tarda unas 2,5 veces más).
 - Cada worker carga su propio Pyodide (como los procesos de cálculo del escritorio). El worker 0 arma el plan
   (formas, pares 180° y la lista de pasadas), los demás lo reciben en pickle, cada uno corre pasadas con
   `nesting_motor._pasada` sin cambios y el worker 0 elige con las mismas reglas que `optimizar_niveles`.
@@ -36,7 +44,8 @@ Publicada en GitHub Pages: https://gmsoftware1973.github.io/optiWEB/ (`.github/w
 cada cambio en `main`; en **Settings → Pages** la fuente tiene que ser **GitHub Actions**). Pyodide viene de
 cdn.jsdelivr.net. Lo publicado es público: cualquiera puede bajar el motor desde el navegador.
 
-Prueba de la Fase 0 (necesita Node con Playwright y Chromium):
+Prueba de la página (necesita Node con Playwright y Chromium): carga, DXF con varias piezas, Crear pieza, cálculo,
+exportar, guardar, deshacer y abrir el `.nesting`.
 
 ```bash
 python herramientas/armar.py --pyodide-local                # Pyodide servido por el mismo sitio

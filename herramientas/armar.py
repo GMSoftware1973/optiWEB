@@ -10,6 +10,7 @@
 """
 from hashlib import sha256
 from pathlib import Path
+import hashlib
 import json
 import shutil
 import sys
@@ -83,6 +84,14 @@ def armar(local=False):
         _pyodide_local(DIST / "pyodide")
         w = DIST / "worker.js"
         w.write_text(w.read_text(encoding="utf-8").replace("const LOCAL = false;", "const LOCAL = true;"), encoding="utf-8")
+    # versión = huella de lo armado: el navegador no mezcla archivos viejos y nuevos de la caché
+    huella = hashlib.sha256()
+    for ruta in sorted(DIST.glob("*.*")):
+        huella.update(ruta.read_bytes())
+    version = huella.hexdigest()[:10]
+    for nombre in ("index.html", "app.js", "worker.js"):
+        r = DIST / nombre
+        r.write_text(r.read_text(encoding="utf-8").replace("__VERSION__", version), encoding="utf-8")
     total = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file())
     print(f"Sitio armado en {DIST} ({total / 1e6:.1f} MB)")
 

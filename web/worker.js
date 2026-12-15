@@ -1,5 +1,6 @@
-// Web Worker: carga Pyodide y el motor de nesting de optiMAX, y corre lo que le pide la página.
+// Web Worker: carga Pyodide y el motor de optiMAX, y corre lo que le pide la página (web/py/puente.py).
 // Hay varios workers a la vez (uno por núcleo, menos uno), como los procesos de cálculo del escritorio.
+// El worker 0 además guarda el trabajo abierto (piezas, deshacer, resultado).
 
 const params = new URL(self.location.href).searchParams;
 const PYODIDE_VERSION = "314.0.8";
@@ -17,6 +18,7 @@ let puente = null;
 const tiempos = {};
 
 async function medir(paso, tarea) {
+  postMessage({ tipo: "paso", paso });
   const t0 = performance.now();
   const salida = await tarea();
   tiempos[paso] = Math.round(performance.now() - t0);
@@ -35,7 +37,7 @@ async function iniciar() {
     await micropip.install(RUEDAS.map((r) => base + "ruedas/" + r), { deps: false });
   });
   await medir("motor", async () => {
-    const zip = await (await fetch(base + "motor.zip")).arrayBuffer();
+    const zip = await (await fetch(base + "motor.zip?v=" + (params.get("v") || ""))).arrayBuffer();
     pyodide.unpackArchive(zip, "zip", { extractDir: "/home/pyodide/optiweb" });
     pyodide.runPython(
       "import os, sys; os.environ['OPTIMAX_IDIOMA'] = 'es'; sys.path.insert(0, '/home/pyodide/optiweb')");
@@ -44,36 +46,33 @@ async function iniciar() {
   return tiempos;
 }
 
-function aJs(proxy) {
-  const v = proxy.toJs();
-  proxy.destroy();
-  return v;
+// Lo que devuelve Python → JS: texto JSON (objeto), bytes (Uint8Array) o tuplas de esas cosas
+function aJs(valor) {
+  if (valor && typeof valor.toJs === "function") {
+    const v = valor.toJs();
+    valor.destroy();
+    return Array.isArray(v) ? v.map(aJs) : v;
+  }
+  if (typeof valor === "string" && (valor[0] === "{" || valor[0] === "[")) return JSON.parse(valor);
+  return valor;
 }
-
-const OPERACIONES = {
-  iniciar: () => inicio,
-  armar_plan(pedido) {
-    const [datos, info] = aJs(puente.armar_plan(JSON.stringify(pedido)));
-    return { datos, info: JSON.parse(info) };
-  },
-  cargar_plan: (datos) => puente.cargar_plan(datos),
-  correr(indice) {
-    const t0 = performance.now();
-    const datos = puente.correr(indice).toJs();
-    return { datos, ms: performance.now() - t0 };
-  },
-  elegir: (lista) => JSON.parse(puente.elegir(lista)),
-};
 
 const inicio = iniciar();
 
 onmessage = async ({ data }) => {
   const { id, op, args } = data;
   try {
-    await inicio;
-    const resultado = await OPERACIONES[op](...(args || []));
-    postMessage({ id, resultado });
+    const listos = await inicio;
+    if (op === "iniciar") return postMessage({ id, resultado: listos });
+    const t0 = performance.now();
+    const funcion = puente[op];
+    if (!funcion) throw new Error(`Operación desconocida: ${op}`);
+    const resultado = aJs(funcion(...(args || [])));
+    postMessage({ id, resultado, ms: performance.now() - t0 });
   } catch (error) {
-    postMessage({ id, error: String(error.message || error).trim().split("\n").slice(-3).join("\n") });
+    // de un error de Python, la última línea («ValueError: …») sin el nombre de la excepción
+    const lineas = String(error.message || error).trim().split("\n");
+    const ultima = lineas[lineas.length - 1].replace(/^[A-Za-z_.]*(Error|Exception|Invalida): /, "");
+    postMessage({ id, error: ultima, detalle: lineas.slice(-6).join("\n") });
   }
 };
