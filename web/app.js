@@ -991,7 +991,7 @@ async function irA(id) {
       await motorListo;
       const mod = await import(`./modulos/${id}.js?v=${VERSION}`);
       raiz.innerHTML = "";
-      await mod.montar({ raiz, barra, pedir, descargar, estado, avisoError, escapar, coma, leerNumero });
+      await mod.montar({ raiz, barra, pedir, descargar, estado, avisoError, escapar, coma, leerNumero, ponerTrabajoChapa: ponerTrabajo });
       return mod;
     })();
     montados[id].catch((e) => {

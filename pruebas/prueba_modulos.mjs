@@ -17,8 +17,8 @@ function ok(nombre, cond, extra = "") {
   console.log(`${cond ? "OK  " : "FALLA"} ${nombre}${extra ? " · " + extra : ""}`);
 }
 
-async function bajar(pagina, accion) {
-  const [d] = await Promise.all([pagina.waitForEvent("download", { timeout: 120000 }), accion()]);
+async function bajar(pagina, accion, espera = 120000) {
+  const [d] = await Promise.all([pagina.waitForEvent("download", { timeout: espera }), accion()]);
   const ruta = `${SALIDA}/${d.suggestedFilename()}`;
   await d.saveAs(ruta);
   return ruta;
@@ -221,6 +221,44 @@ export const PRUEBAS = {
     await p.setInputFiles(`${barraDe("escaleras")} input[type=file]`, nest);
     await p.waitForTimeout(2500);
     ok("escaleras: guardar y abrir .nesting", !(await oculto("giro")) && !(await oculto("esp_zanca")));
+  },
+  async foto(p) {
+    const raiz = 'main[data-modulo="foto"]';
+    await p.waitForSelector(`${raiz} .f-abrir`, { timeout: 120000 });
+    ok("foto: abre la pantalla", true);
+    await p.click(`${raiz} summary:text("Hoja de calibración")`);
+    const hojaPdf = await bajar(p, () => p.click(`${raiz} [data-a="hoja"]`), 180000);
+    ok("foto: hoja de calibración en PDF", esPdf(hojaPdf), hojaPdf);
+    const t0 = Date.now();
+    await p.setInputFiles(`${raiz} .f-abrir input`, "pruebas/fotos/placa_a4.jpg");
+    await p.waitForSelector(`${raiz} .f-svg polyline`, { timeout: 180000 });
+    const t = (Date.now() - t0) / 1000;
+    const pieza = await p.textContent(`${raiz} .m-tarjeta b`);
+    ok("foto: detecta la placa de 150 × 100", /^150,\d+ × 100,\d+ mm$/.test(pieza.trim()), `${pieza.trim()} en ${t.toFixed(1)} s`);
+    const aguj = await p.textContent(`${raiz} .m-tarjeta:nth-child(2) b`);
+    ok("foto: 3 agujeros", aguj.trim() === "3", aguj);
+    ok("foto: hoja A4 reconocida", /Hoja A4 \(reconocida\)/.test(await p.textContent(`${raiz} .f-camara`)));
+    await p.screenshot({ path: `${SALIDA}/m-foto.png` });
+    await p.fill(`${raiz} input[data-c="tol"]`, "0.8");
+    await p.$eval(`${raiz} input[data-c="tol"]`, (e) => { e.value = "0.8"; e.dispatchEvent(new Event("input", { bubbles: true })); });
+    await p.waitForTimeout(1500);
+    ok("foto: recalcula al mover la tolerancia", /0,8 mm/.test(await p.textContent(`${raiz} [data-v="tol"]`)));
+    await p.click(`${raiz} [data-vista="mascara"]`);
+    await p.waitForSelector(`${raiz} .f-svg image`);
+    ok("foto: vista de la máscara", (await p.getAttribute(`${raiz} .f-svg image`, "href")).startsWith("data:image/jpeg"));
+    await p.click(`${raiz} [data-vista="dxf"]`);
+    ok("foto: vista del contorno DXF", (await p.$$(`${raiz} .f-svg path`)).length === 1);
+    await p.click(`${raiz} [data-vista="superpuesta"]`);
+    const dxf = await bajar(p, () => p.click(`${barraDe("foto")} button.accion`));
+    ok("foto: DXF", readFileSync(dxf).toString().includes("SECTION"), dxf);
+    await p.fill(`${raiz} input[data-c="cantidad"]`, "4");
+    await p.click(`${raiz} [data-a="agregar"]`);
+    await p.waitForTimeout(1500);
+    await p.evaluate(() => { location.hash = ""; });
+    await p.waitForTimeout(800);
+    const lista = await p.textContent("#lista-piezas").catch(() => "");
+    ok("foto: la pieza pasa a Chapa y nesting", /placa_a4/.test(lista), lista.slice(0, 80));
+    await p.evaluate(() => { location.hash = "foto"; });
   },
 };
 
