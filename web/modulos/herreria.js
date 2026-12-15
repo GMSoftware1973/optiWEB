@@ -15,23 +15,27 @@ export function crearHerreria(cfg) {
 
   const PLANTILLA = `
 <aside class="m-panel h-panel">
-  <h3>Ítems del trabajo</h3>
-  <ul class="h-items"></ul>
-  <div class="m-botones">
-    <button class="secundario" data-a="agregar">＋ Agregar</button>
-    <button class="secundario" data-a="duplicar">Duplicar</button>
-    ${cfg.galeria ? `<button class="secundario" data-a="galeria">Modelos…</button>` : ""}
+  <h2 class="h-tit"></h2>
+  <div class="h-hojas">
+    <section class="h-sec" data-tab="items">
+      <ul class="h-items"></ul>
+      <div class="m-botones">
+        <button class="secundario" data-a="agregar">＋ Agregar</button>
+        <button class="secundario" data-a="duplicar">Duplicar</button>
+        ${cfg.galeria ? `<button class="secundario" data-a="galeria">Modelos…</button>` : ""}
+      </div>
+      <p class="h-modelo" hidden></p>
+      <label class="campo">Nombre del trabajo<input data-t="trabajo" maxlength="80" placeholder="${esc(cfg.nuevo)}"></label>
+    </section>
+    <div class="h-form"></div>
+    <section class="h-sec" data-tab="taller">
+      <label class="campo">Ancho del corte de sierra (mm)<input data-t="corte" inputmode="decimal"></label>
+      ${cfg.costos.map(([k, r]) => `<label class="campo">${esc(r)}<input data-t="${k}" inputmode="decimal" placeholder="0"></label>`).join("")}
+      <label class="campo">Margen (× costo)<input data-t="margen" inputmode="decimal"></label>
+      <p class="nota">El precio del acero sale del precio por barra de cada perfil (por ahora, los perfiles de ejemplo de optiMAX sin precio).</p>
+    </section>
   </div>
-  <p class="h-modelo" hidden></p>
-  <div class="h-form"></div>
-  <details class="h-grupo">
-    <summary>Corte y costos del taller</summary>
-    <label class="campo">Ancho del corte de sierra (mm)<input data-t="corte" inputmode="decimal"></label>
-    ${cfg.costos.map(([k, r]) => `<label class="campo">${esc(r)}<input data-t="${k}" inputmode="decimal" placeholder="0"></label>`).join("")}
-    <label class="campo">Margen (× costo)<input data-t="margen" inputmode="decimal"></label>
-    <p class="nota">El precio del acero sale del precio por barra de cada perfil (por ahora, los perfiles de ejemplo de optiMAX sin precio).</p>
-  </details>
-  <label class="campo">Nombre del trabajo<input data-t="trabajo" maxlength="80" placeholder="${esc(cfg.nuevo)}"></label>
+  <nav class="pestanas h-secciones" role="tablist" aria-label="Secciones"></nav>
 </aside>
 <section class="m-vista">
   <div class="m-tarjetas"></div>
@@ -139,6 +143,8 @@ export function crearHerreria(cfg) {
         if (i !== est.idx) { est.idx = i; mem.guardar(); calcular(); }
         return;
       }
+      const sec = t.closest("[data-sec]");
+      if (sec) { elegirSeccion(sec.dataset.sec); return; }
       const p = t.closest("[data-p]");
       if (p) return elegirPestana(p.dataset.p);
       const m = t.closest("[data-marca]");
@@ -234,25 +240,80 @@ export function crearHerreria(cfg) {
   // ---------------------------------------------------------------- formulario
   let firmaForm = "";
 
+  // Panel izquierdo como signWEB: los datos de una sección arriba y abajo los íconos de las secciones.
+  // «Ítems» lleva la lista y el primer grupo del motor (nombre y cantidad del ítem); «Taller», el corte y los costos.
+  let seccion = "items", secciones = [];
+  const ICONOS = {
+    items: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
+    tipo: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.2"/>',
+    medidas: '<rect x="2.5" y="8" width="19" height="8" rx="1"/><path d="M6 8v3M9.5 8v4.5M13 8v3M16.5 8v4.5"/>',
+    perfiles: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><rect x="7.5" y="7.5" width="9" height="9" rx=".8"/>',
+    relleno: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M8 3v18M12 3v18M16 3v18"/>',
+    holguras: '<path d="M9 4v16M15 4v16M2.5 12H7M5 9.5 7.5 12 5 14.5M21.5 12H17M19 9.5 16.5 12l2.5 2.5"/>',
+    capacidad: '<path d="M3 4h18l-6 9v7H9v-7z"/><path d="M5.7 8h12.6"/>',
+    boca: '<path d="M4 4h16l-5 8H9z"/><path d="M12 14v6.5M9.5 18 12 20.5l2.5-2.5"/>',
+    chapa: '<path d="M3.5 8 12 3.5 20.5 8 12 12.5z"/><path d="M3.5 8v3.5L12 16l8.5-4.5V8"/>',
+    patas: '<path d="M3 7h18M6 7v13M18 7v13M6 14h12"/>',
+    riostras: '<path d="M5 4v16M19 4v16M5 6l14 12M19 6 5 18"/>',
+    larguero: '<path d="M3 19 18 4M6.5 21 21 6.5"/>',
+    peldano: '<path d="M3 20v-5h6v-5h6V5h6"/>',
+    plancha: '<rect x="2.5" y="5" width="19" height="14" rx="1"/><rect x="5" y="8" width="5.5" height="4"/><circle cx="15.5" cy="13" r="2.5"/>',
+    descanso: '<path d="M3 9.5h18v3.5H3z"/><path d="M5.5 13v7M18.5 13v7"/>',
+    baranda: '<path d="M3 6h18M5 6v14M9.7 6v14M14.3 6v14M19 6v14"/>',
+    taller: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8.2 7.8 20 17M8.2 16.2 20 7"/>',
+    otro: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  };
+  const sinTilde = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const corto = (titulo) => titulo.split(/[\s(]/)[0];
+  const icono = (clave) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[clave] || ICONOS.otro}</svg>`;
+
+  function pintarSecciones(grupos) {
+    secciones = [["items", "Ítems del trabajo", "Ítems", "items"],
+      ...grupos.slice(1).map((g, i) => {
+        const k = sinTilde(corto(g.titulo));
+        return [`g${i + 1}`, g.titulo, corto(g.titulo), k];
+      }),
+      ["taller", "Corte y costos del taller", "Taller", "taller"]];
+    $(".h-secciones", raiz).innerHTML = secciones.map(([tab, , rot, ic]) =>
+      `<button role="tab" data-sec="${tab}" title="${esc(rot)}">${icono(ic)}<span>${esc(rot)}</span></button>`).join("");
+  }
+
+  function elegirSeccion(tab) {
+    const visibles = $$(".h-secciones [data-sec]", raiz).filter((b) => !b.hidden).map((b) => b.dataset.sec);
+    if (!visibles.includes(tab)) tab = "items";
+    seccion = tab;
+    for (const b of $$(".h-secciones [data-sec]", raiz)) b.setAttribute("aria-selected", String(b.dataset.sec === tab));
+    for (const s of $$(".h-sec", raiz)) s.hidden = s.dataset.tab !== tab || s.dataset.oculto === "1";
+    const sec = secciones.find((x) => x[0] === tab);
+    $(".h-tit", raiz).textContent = tab.startsWith("g") ? (sec?.[1] || "") : (sec?.[1] || "Ítems del trabajo");
+    $(".h-hojas", raiz).scrollTop = 0;
+  }
+
   function pintarFormulario(grupos) {
     const cont = $(".h-form", raiz);
     // se arma de nuevo solo si cambian los campos (no al escribir): así no se pierde el foco
     const firma = JSON.stringify(grupos.map((g) => [g.titulo, g.campos.map((c) => [c.k, c.tipo, c.opciones?.length, c.grupos?.length,
       c.grupos?.map((x) => x[1].length).join(), !!c.frente])])) + est.idx;
     if (firma !== firmaForm) {
-      const abiertos = Object.fromEntries($$("details.h-grupo[data-g]", cont).map((d) => [d.dataset.g, d.open]));
-      cont.innerHTML = grupos.map((g, gi) => `<details class="h-grupo" data-g="${gi}" ${(abiertos[gi] ?? g.abierto) ? "open" : ""}>
-        <summary></summary><div class="h-campos">${g.campos.map(htmlCampo).join("")}</div><p class="nota h-nota"></p></details>`).join("");
+      cont.innerHTML = grupos.map((g, gi) => `<section class="h-sec h-grupo" data-g="${gi}" data-tab="${gi ? `g${gi}` : "items"}">
+        ${gi ? "" : "<h3></h3>"}<div class="h-campos">${g.campos.map(htmlCampo).join("")}</div><p class="nota h-nota"></p></section>`).join("");
+      pintarSecciones(grupos);
       firmaForm = firma;
     }
     grupos.forEach((g, gi) => {
-      const d = $(`details[data-g="${gi}"]`, cont);
-      d.hidden = !g.visible;
-      $("summary", d).textContent = g.titulo;
+      const d = $(`section[data-g="${gi}"]`, cont);
+      d.dataset.oculto = g.visible ? "0" : "1";
+      if (!gi) $("h3", d).textContent = g.titulo === "Pieza" ? "Ítem elegido" : g.titulo;
+      else {
+        const b = $(`.h-secciones [data-sec="g${gi}"]`, raiz);
+        b.hidden = !g.visible;
+        secciones[gi][1] = g.titulo;
+      }
       $(".h-nota", d).textContent = g.nota || "";
       $(".h-nota", d).hidden = !g.nota;
       for (const c of g.campos) actualizarCampo(d, c);
     });
+    elegirSeccion(seccion);
   }
 
   function htmlCampo(c) {

@@ -26,6 +26,15 @@ async function bajar(pagina, accion, espera = 120000) {
 const esPdf = (ruta) => readFileSync(ruta).subarray(0, 5).toString() === "%PDF-";
 const barraDe = (m) => `.acciones-modulo[data-modulo="${m}"]`;
 
+
+// Abre la sección del panel izquierdo (íconos de abajo) que tiene ese elemento.
+async function irA(p, raiz, sel) {
+  await p.$eval(`${raiz} ${sel}`, (e) => {
+    const tab = e.closest(".h-sec")?.dataset.tab;
+    if (tab) e.closest(".h-panel").querySelector(`.h-secciones [data-sec="${tab}"]`).click();
+  });
+}
+
 export const PRUEBAS = {
   async barras(p) {
     const raiz = 'main[data-modulo="barras"]';
@@ -78,6 +87,9 @@ export const PRUEBAS = {
     const raiz = 'main[data-modulo="portones"]';
     await p.waitForSelector(`${raiz} .m-tarjeta`, { timeout: 120000 });
     await p.waitForSelector(`${raiz} .h-galeria:not([hidden]) .h-gal-modelo img`);
+    const tiles = await p.$$eval(`${raiz} .h-secciones button:not([hidden])`, (bs) => bs.map((b) => b.title));
+    const abiertas = (await p.$$(`${raiz} .h-sec:not([hidden])`)).length;
+    ok("portones: secciones con íconos abajo, una abierta arriba", tiles.length >= 6 && abiertas >= 1 && await p.isHidden(`${raiz} input[data-t="corte"]`), tiles.join(" · "));
     ok("portones: abre con la galería de modelos", (await p.$$(`${raiz} .h-gal-modelo`)).length >= 10);
     await p.screenshot({ path: `${SALIDA}/m-portones-galeria.png` });
     await p.click(`${raiz} [data-modelo="barrotes_doble"]`);
@@ -87,13 +99,18 @@ export const PRUEBAS = {
     ok("portones: modelo elegido", /travesaño doble/.test(modelo), modelo.trim());
     const polis = (await p.$$(`${raiz} .h-dibujo polygon`)).length;
     ok("portones: dibuja la elevación", polis > 20, `${polis} piezas`);
+    await irA(p, raiz, '[data-fila="franja"]');
     ok("portones: campos del doble a la vista", await p.isVisible(`${raiz} [data-fila="franja"]`) && !(await p.isVisible(`${raiz} [data-fila="n_trav"]`)));
     // cambiar a reja de ventana: aparecen «sobresale» y la nota de la reja
+    await irA(p, raiz, '[data-tarjeta="reja_ventana"]');
     await p.click(`${raiz} [data-tarjeta="reja_ventana"]`);
     await p.waitForTimeout(1500);
+    await irA(p, raiz, '[data-fila="sob_lat"]');
     ok("portones: reja de ventana muestra lo que sobresale", await p.isVisible(`${raiz} [data-fila="sob_lat"]`));
+    await irA(p, raiz, '[data-tarjeta="batiente_2"]');
     await p.click(`${raiz} [data-tarjeta="batiente_2"]`);
     await p.waitForTimeout(1200);
+    await irA(p, raiz, 'input[data-k="ancho"]');
     await p.fill(`${raiz} input[data-k="ancho"]`, "3500");
     await p.waitForTimeout(1500);
     const piezas = await p.textContent(`${raiz} .m-tarjeta b`);
@@ -113,6 +130,7 @@ export const PRUEBAS = {
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${SALIDA}/m-portones-3d.png` });
     await p.click(`${raiz} [data-p="dibujo"]`);
+    await irA(p, raiz, '[data-a="duplicar"]');
     await p.click(`${raiz} [data-a="duplicar"]`);
     await p.waitForTimeout(1500);
     ok("portones: duplicar ítem", (await p.$$(`${raiz} .h-items li`)).length === 2);
@@ -142,6 +160,7 @@ export const PRUEBAS = {
     const cap = await p.textContent(`${raiz} .m-tarjeta b`);
     ok("tolvas: capacidad 1.000 l", /1\.000 l/.test(cap), cap);
     ok("tolvas: cotas de entrada", (await p.$$(`${raiz} .h-dibujo text`)).length > 6);
+    await irA(p, raiz, '[data-fila="ang_esquinas"]');
     ok("tolvas: casilla de esquinas en la rectangular", await p.isVisible(`${raiz} [data-fila="ang_esquinas"]`));
     const antes = await p.textContent(raiz);
     await p.check(`${raiz} input[data-k="ang_esquinas"]`);
@@ -149,6 +168,7 @@ export const PRUEBAS = {
     const despues = await p.textContent(raiz);
     ok("tolvas: con esquinas ya no avisa los 35,3°", /35,3°/.test(antes) && !/Activá «Cumplir/.test(despues));
     await p.screenshot({ path: `${SALIDA}/m-tolvas.png` });
+    await irA(p, raiz, '[data-a="galeria"]');
     await p.click(`${raiz} [data-a="galeria"]`);
     await p.click(`${raiz} [data-modelo="circ"]`);
     await p.waitForTimeout(1500);
@@ -189,9 +209,11 @@ export const PRUEBAS = {
     const polis = (await p.$$(`${raiz} .h-dibujo polygon`)).length;
     ok("escaleras: dibuja la recta", polis > 30, `${polis} piezas`);
     ok("escaleras: recta sin campos del descanso", (await oculto("ojo")) && !(await oculto("largo_max")));
+    await irA(p, raiz, '[data-tarjeta="l"]');
     await p.click(`${raiz} [data-tarjeta="l"]`);
     await p.waitForTimeout(1500);
     ok("escaleras: en L aparece «Gira hacia»", !(await oculto("giro")) && (await oculto("largo_max")));
+    await irA(p, raiz, 'select[data-k="zanca"]');
     await p.selectOption(`${raiz} select[data-k="zanca"]`, "chapa");
     await p.waitForTimeout(1500);
     const sinError = !/elegí el perfil del marco/.test(await p.textContent(raiz));

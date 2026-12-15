@@ -570,3 +570,13 @@ input.malo { border-color: var(--error) !important; background: #fde8e8; }
 .f-datos h3 { margin: 0 0 .3rem; font-size: .8rem; text-transform: uppercase; color: var(--acento); }
 .f-datos p { margin: 0 0 .4rem; }
 .m-avisos li.info { color: var(--sub); }
+
+/* Rejas y portones, Escaleras y Tolvas: panel como signWEB (sección arriba, íconos abajo) */
+.m-panel.h-panel { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.h-tit { margin: 0; padding: .6rem .9rem; font-size: .95rem; font-weight: 700; color: #163b6b; background: var(--tarjeta);
+  border-left: 3px solid var(--acento); border-bottom: 1px solid var(--borde); }
+.h-hojas { flex: 1; min-height: 0; overflow-y: auto; padding: .7rem .9rem .9rem; }
+.h-sec[hidden] { display: none; }
+.h-sec h3 { margin: 1rem 0 .5rem; }
+.h-sec.h-grupo { border-top: 0; padding: 0; }
+.h-secciones button[hidden] { display: none; }
