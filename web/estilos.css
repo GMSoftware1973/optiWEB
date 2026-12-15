@@ -448,3 +448,47 @@ body.sin-scroll { overflow: hidden; }
   .encabezado-vista { flex-direction: column; align-items: stretch; }
   .encabezado-vista .chips { max-width: none; }
 }
+
+/* ------------------------------------------------------------------ módulos (barras, guillotina, portones…) */
+button.modulos { font-weight: 700; color: #163b6b; background: #fff; }
+.desplegable.izquierda { left: 0; right: auto; min-width: 220px; }
+.desplegable button[aria-current="true"] { font-weight: 700; color: var(--acento); }
+#modulos { display: contents; }
+main.modulo { flex: 1; display: grid; grid-template-columns: 360px 1fr; gap: .75rem; padding: .75rem; min-height: 0; }
+main.modulo[hidden] { display: none; }
+.acciones-modulo { display: flex; gap: .4rem; align-items: center; }
+.vacio-modulo { grid-column: 1 / -1; margin: auto; color: var(--sub); }
+.error-txt { color: var(--error); }
+.m-panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; overflow-y: auto; min-height: 0; padding: .2rem .9rem .9rem; }
+.m-panel h3 { margin: 1rem 0 .5rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--acento); }
+.m-panel .campo { display: block; margin-bottom: .5rem; font-size: .85rem; color: var(--sub); }
+.m-panel .campo input, .m-panel .campo select, .m-panel textarea {
+  display: block; width: 100%; margin-top: .2rem; padding: .35rem .5rem; color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 6px; background: #fff;
+}
+.m-dos { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.m-tres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem; }
+.m-vista { display: flex; flex-direction: column; min-height: 0; gap: .6rem; }
+.m-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .5rem; }
+.m-tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 9px; padding: .5rem .75rem; }
+.m-tarjeta small { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--sub); }
+.m-tarjeta b { display: block; font-size: 1.35rem; color: #163b6b; }
+.m-tarjeta span { font-size: .78rem; color: var(--sub); }
+.m-hoja { flex: 1; min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: .8rem; }
+.m-avisos { margin: 0; padding: .5rem .8rem .5rem 1.8rem; background: var(--aviso-fondo); color: var(--aviso); border-radius: 8px; }
+.m-avisos.error { background: #fde8e8; color: var(--error); }
+.m-filas { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.m-filas th { text-align: left; font-size: .72rem; color: var(--sub); text-transform: uppercase; padding: .2rem; }
+.m-filas td { padding: .15rem .2rem; }
+.m-filas input { width: 100%; padding: .3rem .4rem; border: 1px solid var(--borde); border-radius: 5px; }
+.m-filas button { padding: .2rem .5rem; }
+.m-filas .col { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid #0002; }
+.m-botones { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.m-pestanas { display: flex; gap: .3rem; border-bottom: 1px solid var(--borde); }
+.m-pestanas button { border-radius: 7px 7px 0 0; border-bottom: 0; background: transparent; }
+.m-pestanas button[aria-selected="true"] { background: var(--panel); color: var(--acento); font-weight: 700; }
+table.m-tabla { border-collapse: collapse; width: 100%; font-size: .88rem; }
+table.m-tabla th, table.m-tabla td { padding: .3rem .5rem; border-bottom: 1px solid var(--borde); text-align: left; }
+table.m-tabla th { font-size: .72rem; text-transform: uppercase; color: var(--sub); background: var(--tarjeta); position: sticky; top: 0; }
+table.m-tabla td.num, table.m-tabla th.num { text-align: right; }
+@media (max-width: 900px) { main.modulo { grid-template-columns: 1fr; overflow-y: auto; } }

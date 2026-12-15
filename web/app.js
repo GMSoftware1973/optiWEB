@@ -644,6 +644,7 @@ document.addEventListener("click", (ev) => {
 $("#btn-deshacer").addEventListener("click", async () => { const t = await operar("deshacer"); if (t) ponerTrabajo(t); });
 $("#btn-rehacer").addEventListener("click", async () => { const t = await operar("rehacer"); if (t) ponerTrabajo(t); });
 document.addEventListener("keydown", (ev) => {
+  if (moduloActual !== "chapa") return;
   const enCampo = ev.target.closest("input, select, textarea");
   if (ev.ctrlKey && ev.key === "Enter") { ev.preventDefault(); if (!$("#btn-calcular").disabled) calcular(); return; }
   if (enCampo || $("dialog[open]")) return;
@@ -935,6 +936,77 @@ async function cargar() {
   medicion.cargado = true;
 }
 
+// ---------------------------------------------------------------- módulos
+// Los módulos del escritorio, cada uno en web/modulos/<id>.js con su motor Python (web/py/mod_<id>.py). Se arman la
+// primera vez que se abren y quedan armados (escondidos) al cambiar de módulo. Dirección: #barras, #portones…
+const MODULOS = [
+  ["chapa", "Chapa y nesting"], ["barras", "Barras y tubos"], ["guillotina", "Guillotina (cizalla)"],
+  ["portones", "Rejas y portones"], ["escaleras", "Escaleras"], ["tolvas", "Tolvas"], ["foto", "Foto a DXF"],
+];
+let moduloActual = "chapa";
+const montados = {};
+
+$("#lista-modulos").innerHTML = MODULOS.map(([id, nombre]) =>
+  `<button role="menuitem" data-modulo="${id}">${escapar(nombre)}</button>`).join("");
+$("#btn-modulos").addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  const d = $("#lista-modulos");
+  d.hidden = !d.hidden;
+  $("#btn-modulos").setAttribute("aria-expanded", String(!d.hidden));
+});
+$("#lista-modulos").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-modulo]");
+  if (!b) return;
+  $("#lista-modulos").hidden = true;
+  location.hash = b.dataset.modulo === "chapa" ? "" : b.dataset.modulo;
+  if (b.dataset.modulo === "chapa") irA("chapa");
+});
+document.addEventListener("click", (ev) => { if (!ev.target.closest("#menu-modulos")) $("#lista-modulos").hidden = true; });
+window.addEventListener("hashchange", () => irA(location.hash.slice(1) || "chapa"));
+
+async function irA(id) {
+  if (!MODULOS.some(([m]) => m === id)) id = "chapa";
+  if (calculando && id !== "chapa") { estado("Esperá a que termine el cálculo de chapa (o detenelo)."); location.hash = ""; return; }
+  moduloActual = id;
+  const nombre = MODULOS.find(([m]) => m === id)[1];
+  $("#nombre-modulo").textContent = nombre;
+  for (const b of $$("#lista-modulos button")) b.setAttribute("aria-current", String(b.dataset.modulo === id));
+  const chapa = id === "chapa";
+  $("#main-chapa").hidden = !chapa;
+  $("#acciones-chapa").hidden = !chapa;
+  $("#acciones-modulo").hidden = chapa;
+  for (const m of $$("#modulos > main")) m.hidden = m.dataset.modulo !== id;
+  for (const n of $$("#acciones-modulo > div")) n.hidden = n.dataset.modulo !== id;
+  document.title = `optiWEB · ${nombre}`;
+  if (chapa) { pintarResultado(); return; }
+  if (!montados[id]) {
+    const raiz = Object.assign(document.createElement("main"), { className: "modulo" });
+    raiz.dataset.modulo = id;
+    const barra = Object.assign(document.createElement("div"), { className: "acciones-modulo" });
+    barra.dataset.modulo = id;
+    $("#modulos").append(raiz);
+    $("#acciones-modulo").append(barra);
+    raiz.innerHTML = `<p class="vacio-modulo">Cargando ${escapar(nombre)}…</p>`;
+    montados[id] = (async () => {
+      await motorListo;
+      const mod = await import(`./modulos/${id}.js?v=${VERSION}`);
+      raiz.innerHTML = "";
+      await mod.montar({ raiz, barra, pedir, descargar, estado, avisoError, escapar, coma, leerNumero });
+      return mod;
+    })();
+    montados[id].catch((e) => {
+      raiz.innerHTML = `<p class="vacio-modulo error-txt">No se pudo abrir ${escapar(nombre)}: ${escapar(e.message)}</p>`;
+      delete montados[id];
+      console.error(e);
+    });
+  }
+  const mod = await montados[id];
+  if (moduloActual === id) mod.mostrar?.();
+  estado(nombre);
+}
+
 pintarOpciones();
 pintarDatos();
-cargar().catch((e) => cargaFallida(e.message));
+const motorListo = cargar();
+motorListo.catch((e) => cargaFallida(e.message));
+if (location.hash.length > 1) irA(location.hash.slice(1));

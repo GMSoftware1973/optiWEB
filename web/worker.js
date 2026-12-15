@@ -12,6 +12,26 @@ const PYODIDE_URL = LOCAL || params.get("pyodide") === "local"
   : `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const PAQUETES = ["numpy", "scipy", "shapely", "pyparsing", "typing-extensions", "fonttools", "micropip"];
 const RUEDAS = ["ezdxf-1.4.5-py3-none-any.whl"];
+// lo que solo hace falta en algunos módulos: se carga la primera vez que se pide (op «extra»)
+const EXTRAS = {
+  pdf: { paquetes: ["pillow"], ruedas: ["fpdf2-2.9.0-py3-none-any.whl"] },
+  foto: { paquetes: ["pillow", "opencv-python"], ruedas: [] },
+};
+const extrasCargados = new Set();
+
+async function cargarExtra(nombre) {
+  const e = EXTRAS[nombre];
+  if (!e) throw new Error(`Extra desconocido: ${nombre}`);
+  if (extrasCargados.has(nombre)) return true;
+  const base = new URL("./", self.location.href).href;
+  if (e.paquetes.length) await pyodide.loadPackage(e.paquetes);
+  if (e.ruedas.length) {
+    const micropip = pyodide.pyimport("micropip");
+    await micropip.install(e.ruedas.map((r) => base + "ruedas/" + r), { deps: false });
+  }
+  extrasCargados.add(nombre);
+  return true;
+}
 
 let pyodide = null;
 let puente = null;
@@ -65,7 +85,13 @@ onmessage = async ({ data }) => {
     const listos = await inicio;
     if (op === "iniciar") return postMessage({ id, resultado: listos });
     const t0 = performance.now();
-    const funcion = puente[op];
+    if (op === "extra") return postMessage({ id, resultado: await cargarExtra(args[0]) });
+    // «barras.calcular» = web/py/mod_barras.py → calcular; sin punto, puente.py
+    let funcion;
+    if (op.includes(".")) {
+      const [mod, nombre] = op.split(".");
+      funcion = pyodide.pyimport("mod_" + mod)[nombre];
+    } else funcion = puente[op];
     if (!funcion) throw new Error(`Operación desconocida: ${op}`);
     const resultado = aJs(funcion(...(args || [])));
     postMessage({ id, resultado, ms: performance.now() - t0 });

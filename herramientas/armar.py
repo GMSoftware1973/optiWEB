@@ -27,7 +27,13 @@ PAQUETES = ["numpy", "scipy", "shapely", "pyparsing", "typing-extensions", "font
 RUEDAS = {"ezdxf-1.4.5-py3-none-any.whl":
           ("https://files.pythonhosted.org/packages/fb/d7/9f420747a1edf562cabff228f8d1f7a16530ad021ea6f84c775ca15dec9b/"
            "ezdxf-1.4.5-py3-none-any.whl",
-           "70a79ec7d40990f60453e3c87ffe9f668907ee061cf6f4c0a3794d032ec2b40e")}
+           "70a79ec7d40990f60453e3c87ffe9f668907ee061cf6f4c0a3794d032ec2b40e"),
+          # PDF de los módulos (barras, guillotina, portones, tolvas, escaleras, foto); se carga al pedir un PDF
+          "fpdf2-2.9.0-py3-none-any.whl":
+          ("https://files.pythonhosted.org/packages/2f/b0/f0e770163d0e635c81e8ba117686e31c6b172715e1185ff00ea2eb0b2f3d/"
+           "fpdf2-2.9.0-py3-none-any.whl",
+           "e57f9eb183a61bbfc1a16ccb3eb68654f9ef3de0d9a78e37015a0df2eb29ab89")}
+EXTRAS = ["pillow", "opencv-python"]          # paquetes de Pyodide que web/worker.js carga solo cuando hacen falta
 
 
 def _bajar(url, destino, huella=None):
@@ -59,7 +65,7 @@ def _pyodide_local(destino):
     for nombre in PYODIDE_BASE:
         _bajar(PYODIDE_URL + nombre, cache / nombre)
     lock = json.loads((cache / "pyodide-lock.json").read_text(encoding="utf-8"))["packages"]
-    pendientes, todos = list(PAQUETES), set()
+    pendientes, todos = list(PAQUETES) + EXTRAS, set()
     while pendientes:
         p = pendientes.pop()
         if p not in todos:

@@ -24,7 +24,10 @@ SIN_IMPORT = {"import arrastrar", "import pantalla", "import actualizacion", "im
               "import pagos_polar"}
 DIFERIDOS = {"import portones": "portones", "import escaleras": "escaleras", "import tolvas": "tolvas",
              "import plano": "plano"}
-COPIAS = ["idioma.py", "tema.py", "dxf_salida.py", "corte.py"]
+COPIAS = ["idioma.py", "tema.py", "dxf_salida.py", "corte.py", "plano.py", "presupuesto.py",
+          # módulos (15-dic): los motores sin interfaz del escritorio
+          "barras.py", "guillotina.py", "portones.py", "modelos_portones.py", "escaleras.py", "escaleras3d.py",
+          "tolvas.py", "foto.py", "vista3d.py"]
 CABECERA_DIFERIDOS = '''
 # --- optiWEB: módulos que el nesting no usa; se importan recién la primera vez que alguien los pide ---
 import importlib as _importlib
@@ -73,7 +76,8 @@ def extraer(texto):
     return "".join(salida), quitadas
 
 
-VISTA3D = ("modulos/visor3d.js", "modulos/desarrollos3d.js", "vendor/three.min.js", "vendor/three-LICENSE.txt")
+VISTA3D = ("modulos/visor3d.js", "modulos/desarrollos3d.js", "modulos/portones3d.js", "modulos/texturas3d.js",
+           "modulos/escaleras3d.js", "modulos/tolvas3d.js", "vendor/three.min.js", "vendor/three-LICENSE.txt")
 
 
 def main():
@@ -108,6 +112,11 @@ def main():
     (vista / "vendor").mkdir()
     for nombre in VISTA3D:
         shutil.copy2(origen / "vista3d" / nombre, vista / nombre)
+    # imágenes de la galería de modelos de rejas y portones
+    modelos = MOTOR.parent / "web" / "modelos_porton"
+    if modelos.exists():
+        shutil.rmtree(modelos)
+    shutil.copytree(origen / "modelos_porton", modelos)
     (vista / "ORIGEN.txt").write_text(f"OPTIMAX2027 {commit} vista3d/ (copia sin cambios)\n", encoding="utf-8")
     print(f"motor/ listo desde {commit[:7]} ({len(quitadas)} líneas de la ventana sacadas)")
 

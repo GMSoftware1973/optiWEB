@@ -10,7 +10,13 @@
 <body>
   <header class="barra">
     <h1 class="logo" aria-label="optiWEB"><span>opti</span><b>WEB</b></h1>
-    <nav class="acciones">
+    <div class="menu" id="menu-modulos">
+      <button id="btn-modulos" class="modulos" aria-haspopup="true" aria-expanded="false" title="Cambiar de módulo">
+        <span id="nombre-modulo">Chapa y nesting</span> ▾</button>
+      <div class="desplegable izquierda" role="menu" hidden id="lista-modulos"></div>
+    </div>
+    <nav class="acciones" id="acciones-modulo" hidden></nav>
+    <nav class="acciones" id="acciones-chapa">
       <button id="btn-deshacer" disabled title="Deshacer (Ctrl + Z)" aria-label="Deshacer">↶</button>
       <button id="btn-rehacer" disabled title="Rehacer (Ctrl + Y)" aria-label="Rehacer">↷</button>
       <button id="btn-nuevo" disabled>Nuevo</button>
@@ -32,7 +38,7 @@
     <button id="btn-cuenta" class="cuenta" disabled title="Cuentas y versión PRO: próximamente">Ingresar</button>
   </header>
 
-  <main>
+  <main id="main-chapa">
     <aside class="panel" id="panel" aria-label="Trabajo de chapa">
       <div class="hojas" id="hojas">
       <details data-hoja="piezas" open>
@@ -131,6 +137,8 @@
       <div id="avisos" hidden><ul></ul></div>
     </section>
   </main>
+
+  <div id="modulos"></div>
 
   <dialog id="dialogo-crear" class="crear" aria-labelledby="titulo-crear">
     <header>
