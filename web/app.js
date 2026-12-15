@@ -694,6 +694,7 @@ function elegirFigura(id) {
   // las formas básicas no usan el espesor para el dibujo, pero sí para verlas en 3D
   $("#campo-espesor").hidden = !figura.usa_espesor && !figura.con_3d;
   $("#btn-3d").hidden = !figura.con_3d;
+  if (modo3d && !figura.con_3d) ponerModo3D(false);
   $("#campo-muesca").hidden = !figura.pliegues;
   $("#pro-crear").hidden = figura.libre;
   $("#btn-agregar-creada").disabled = !figura.libre;
@@ -747,7 +748,8 @@ async function previa() {
   for (const n of r.notas || []) notas.push([n.includes("⚠") ? "aviso" : "", n]);
   $("#notas-crear").replaceChildren(...notas.map(([c, t]) => Object.assign(document.createElement("li"), { className: c, textContent: t })));
   $("#btn-agregar-creada").disabled = !figura.libre || !!r.error || !!r.bloqueo;
-  $("#btn-3d").disabled = !!r.error || !!r.bloqueo;
+  $("#btn-3d").disabled = !modo3d && (!!r.error || !!r.bloqueo);
+  if (modo3d) pintar3D().catch((e) => avisoError(e));
   if (!r.piezas) { $("#previa").innerHTML = ""; $("#previa-leyenda").textContent = ""; return; }
   // piezas una al lado de la otra
   let x = 0;
@@ -789,42 +791,69 @@ $("#btn-agregar-creada").addEventListener("click", async () => {
   }
 });
 
-// Vista 3D del armado: el visor de optiMAX (vista3d/, copiado de OPTIMAX2027 por sincronizar_motor.py). El diálogo se
-// cierra mientras está abierto (un <dialog> modal queda por encima de todo) y vuelve al cerrar el visor.
-async function verEn3D() {
-  if (!figura || $("#btn-3d").disabled) return;
-  const boton = $("#btn-3d");
-  boton.disabled = true;
+// Vista 3D del armado, en el lugar del dibujo de Crear pieza (pedido de Max, 15-dic): el visor de optiMAX
+// (vista3d/, copiado de OPTIMAX2027 por sincronizar_motor.py) arma su capa en <body>; se la pasa a #previa-3d.
+// Se vuelve a armar al cambiar las medidas; «Ver el desarrollo» vuelve al dibujo plano.
+let modo3d = false, pedido3d = 0, reemplazando = false;
+
+function cerrar3D() {
+  const capa = $("#previa-3d .p-3d");
+  if (!capa) return;
+  reemplazando = true;
+  $(".p-c-cerrar", capa).click();
+  reemplazando = false;
+}
+
+async function pintar3D() {
+  const n = ++pedido3d;
+  const caja = $("#previa-3d");
   let datos;
   try {
     datos = await pedir("vista_3d", figura.id, crudo(), $("#crear-espesor").value, $("#crear-muesca").value);
   } catch (e) {
-    $("#notas-crear").replaceChildren(Object.assign(document.createElement("li"), { className: "error", textContent: e.message }));
-    boton.disabled = false;
+    if (n !== pedido3d || !modo3d) return;
+    cerrar3D();
+    caja.querySelector(".error-txt")?.remove();
+    caja.append(Object.assign(document.createElement("p"), { className: "error-txt", textContent: e.message }));
     return;
   }
   const { abrirDesarrollo3D } = await import("./vista3d/modulos/desarrollos3d.js?v=__VERSION__");
-  $("#dialogo-crear").close();
-  const visto = new MutationObserver(() => {
-    const capa = $(".p-3d");
-    if (capa && !capa.dataset.titulo) {
-      capa.dataset.titulo = datos.titulo;
-      const t = Object.assign(document.createElement("strong"), { className: "p-3d-titulo", textContent: `Vista 3D · ${datos.titulo}` });
-      $(".p-completa-barra", capa).prepend(t);
-      if (matchMedia("(pointer: fine)").matches) {
-        $(".p-3d-ayuda", capa).textContent = "Arrastrá para girar · rueda para acercar · botón derecho para mover";
-      }
+  if (n !== pedido3d || !modo3d) return;
+  cerrar3D();
+  caja.querySelector(".error-txt")?.remove();
+  const listo = abrirDesarrollo3D(datos);          // la capa entra en <body> antes del primer await del visor
+  const capa = document.querySelector("body > .p-3d");
+  if (capa) {
+    caja.append(capa);
+    if (matchMedia("(pointer: fine)").matches) {
+      $(".p-3d-ayuda", capa).textContent = "Arrastrá para girar · rueda para acercar · botón derecho para mover";
     }
-    if (!capa) {
-      visto.disconnect();
-      boton.disabled = false;
-      $("#dialogo-crear").showModal();
-    }
-  });
-  visto.observe(document.body, { childList: true });
-  await abrirDesarrollo3D(datos);
+  }
+  await listo;
 }
-$("#btn-3d").addEventListener("click", () => verEn3D().catch((e) => avisoError(e)));
+
+function ponerModo3D(si) {
+  modo3d = si;
+  $("#previa-3d").hidden = !si;
+  $("#btn-3d").textContent = si ? "✏ Ver el desarrollo" : "🧊 Ver en 3D";
+  $("#btn-3d").setAttribute("aria-pressed", String(si));
+  if (si) {
+    pintar3D().catch((e) => avisoError(e));
+  } else {
+    pedido3d++;
+    cerrar3D();
+    $("#previa-3d .error-txt")?.remove();
+  }
+}
+
+// Esc dentro del visor lo cierra: vuelve el dibujo plano
+new MutationObserver(() => {
+  if (modo3d && !reemplazando && !$("#previa-3d .p-3d") && !$("#previa-3d .error-txt")) ponerModo3D(false);
+}).observe($("#previa-3d"), { childList: true });
+$("#btn-3d").addEventListener("click", () => ponerModo3D(!modo3d));
+// Esc en el visor cierra solo el 3D, no la ventana de Crear pieza
+$("#previa-3d").addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); });
+$("#dialogo-crear").addEventListener("close", () => { if (modo3d) ponerModo3D(false); });
 
 $("#btn-crear").addEventListener("click", () => { if (!calculando) abrirCrear().catch((e) => avisoError(e)); });
 for (const b of $$("dialog [data-cerrar]")) b.addEventListener("click", () => b.closest("dialog").close());

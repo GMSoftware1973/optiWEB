@@ -65,17 +65,22 @@ try {
   ok("figura PRO: agregar apagado", await pagina.isDisabled("#btn-agregar-creada"));
   const imagenes = await pagina.evaluate(() => [...document.querySelectorAll("#catalogo img")].map((i) => i.naturalWidth));
   ok("imágenes del catálogo (15)", imagenes.length === 15 && imagenes.every((w) => w > 0), JSON.stringify(imagenes));
-  // vista 3D de la transición: se abre el visor, el diálogo se cierra y vuelve al cerrar el visor
+  // vista 3D de la transición, dentro de Crear pieza (en el lugar del dibujo)
   await pagina.click("#btn-3d");
-  await pagina.waitForSelector(".p-3d canvas, .p-3d .error-txt", { timeout: 30000 });
+  await pagina.waitForSelector("#previa-3d .p-3d canvas, #previa-3d .error-txt", { timeout: 30000 });
   await pagina.waitForTimeout(1500);
   await pagina.screenshot({ path: `${SALIDA}/2b-3d.png` });
-  const en3d = await pagina.evaluate(() => ({ canvas: !!document.querySelector(".p-3d canvas"),
-    error: document.querySelector(".p-3d .error-txt")?.textContent || "", figura: document.querySelector(".p-3d")?.dataset.figura }));
-  ok("vista 3D", en3d.canvas && en3d.figura === "transicion_rect_red", JSON.stringify(en3d));
-  await pagina.click(".p-3d .p-c-cerrar");
-  await pagina.waitForSelector("#dialogo-crear[open]");
-  ok("al cerrar el 3D vuelve Crear pieza", true);
+  const en3d = await pagina.evaluate(() => ({ canvas: !!document.querySelector("#previa-3d .p-3d canvas"),
+    dialogo: document.querySelector("#dialogo-crear").open, fuera: !!document.querySelector("body > .p-3d"),
+    figura: document.querySelector("#previa-3d .p-3d")?.dataset.figura }));
+  ok("vista 3D dentro de Crear pieza", en3d.canvas && en3d.dialogo && !en3d.fuera && en3d.figura === "transicion_rect_red", JSON.stringify(en3d));
+  await pagina.fill('[data-param="h"]', "900").catch(() => {});
+  await pagina.waitForTimeout(2500);
+  ok("el 3D sigue al cambiar una medida", await pagina.evaluate(() => document.querySelectorAll("#previa-3d .p-3d").length === 1
+    && !!document.querySelector("#previa-3d canvas")));
+  await pagina.click("#btn-3d");
+  ok("«Ver el desarrollo» vuelve al dibujo", await pagina.evaluate(() => document.querySelector("#previa-3d").hidden
+    && !document.querySelector(".p-3d") && !!document.querySelector("#previa svg")));
   await pagina.click('#catalogo [data-figura="rectangulo"]');
   await pagina.waitForTimeout(800);
   await pagina.click("#btn-agregar-creada");
