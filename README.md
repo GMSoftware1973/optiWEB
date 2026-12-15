@@ -6,7 +6,7 @@ Plan completo: «optiMAX en la web: evaluación y plan» (Claude Doc del proyect
 
 **Estado: módulo Chapa y nesting** (armado como signWEB: barra arriba, panel con pestañas Piezas / Plancha / Cálculo /
 Exportar, vista grande de las planchas con reglas y zoom). Piezas desde DXF (un DXF con varias piezas se separa solo),
-Crear pieza (formas básicas y desarrollos de chapa), deshacer, cálculo repartido entre varios Web Workers, DXF R12
+Crear pieza (formas básicas y desarrollos de chapa, con la imagen de cada figura y «Ver en 3D»), deshacer, cálculo repartido entre varios Web Workers, DXF R12
 verificado por plancha, guardar y abrir `.nesting` (el mismo formato de optiMAX). Sin cuentas todavía: se comporta como
 la **DEMO** del escritorio (niveles Rápido y Normal; los desarrollos salvo la curva por sectores son PRO).
 
@@ -17,9 +17,11 @@ motor/            Sacado SIN CAMBIOS del cálculo de OPTIMAX2027 (ver motor/ORIG
                   nesting_motor.py = nesting.py hasta «interfaz (CustomTkinter)» sin los import de la ventana;
                   idioma.py, tema.py, dxf_salida.py, corte.py y desarrollos/ tal cual
 web/              index.html, app.js (reparte el trabajo entre workers), worker.js (Pyodide), estilos.css
+web/miniaturas/   imágenes del catálogo de Crear pieza (herramientas/miniaturas.py, con el iconos.py del escritorio)
+web/vista3d/      visor 3D de OPTIMAX2027 (visor3d.js, desarrollos3d.js, three.js): lo copia sincronizar_motor.py
 web/py/           puente.py (lo que llama la página: trabajo de chapa, Crear pieza, cálculo, exportar, .nesting)
                   y ejemplos.py (la tapa de ciclón del ejemplo)
-herramientas/     sincronizar_motor.py (trae el motor de OPTIMAX2027), armar.py (arma dist/)
+herramientas/     sincronizar_motor.py (trae el motor y el visor 3D de OPTIMAX2027), miniaturas.py, armar.py (arma dist/)
 pruebas/          medir_escritorio.py (referencia) y prueba_navegador.mjs (Chromium con Playwright)
 ```
 

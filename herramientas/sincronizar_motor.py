@@ -73,6 +73,9 @@ def extraer(texto):
     return "".join(salida), quitadas
 
 
+VISTA3D = ("modulos/visor3d.js", "modulos/desarrollos3d.js", "vendor/three.min.js", "vendor/three-LICENSE.txt")
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -97,6 +100,15 @@ def main():
         f"OPTIMAX2027 {commit}\nnesting.py sha256 {sha256(texto.encode()).hexdigest()}\n"
         f"nesting_motor.py = nesting.py hasta «interfaz (CustomTkinter)», sin {len(quitadas)} líneas:\n"
         + "".join("  " + l for l in quitadas), encoding="utf-8")
+    # Vista 3D de los desarrollos: los módulos de OPTIMAX2027/vista3d tal cual (web/vista3d/ no se edita a mano)
+    vista = MOTOR.parent / "web" / "vista3d"
+    if vista.exists():
+        shutil.rmtree(vista)
+    (vista / "modulos").mkdir(parents=True)
+    (vista / "vendor").mkdir()
+    for nombre in VISTA3D:
+        shutil.copy2(origen / "vista3d" / nombre, vista / nombre)
+    (vista / "ORIGEN.txt").write_text(f"OPTIMAX2027 {commit} vista3d/ (copia sin cambios)\n", encoding="utf-8")
     print(f"motor/ listo desde {commit[:7]} ({len(quitadas)} líneas de la ventana sacadas)")
 
 

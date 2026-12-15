@@ -233,12 +233,18 @@ def _texto(x, crudo=None):
     return idioma.trad_var(x) if x else ""
 
 
+# figuras con armado en 3D (desarrollos/vista.FIGURAS; se copia para no importar vista.py al abrir Crear pieza)
+_CON_3D = {"rectangulo", "disco", "brida", "t_cil_cil", "t_rect_cil", "t_cil_rect", "codo_sectores", "codo_rect",
+           "curva_directa_90", "curva_directa", "desvio_paralelo", "tronco_cono", "tronco_piramide",
+           "transicion_rect_red", "helicoide"}
+
+
 def generadores():
     out = []
     for g in _generadores().values():
         out.append({"id": g.id, "nombre": _texto(g.nombre), "categoria": _texto(g.categoria),
                     "descripcion": _texto(g.descripcion), "usa_espesor": bool(g.usa_espesor),
-                    "pliegues": bool(g.tiene_pliegues), "libre": _libre(g),
+                    "pliegues": bool(g.tiene_pliegues), "libre": _libre(g), "con_3d": g.id in _CON_3D,
                     "params": [{"clave": p.clave, "etiqueta": _texto(p.etiqueta), "defecto": p.defecto,
                                 "unidad": p.unidad or "", "tipo": p.tipo, "junto": bool(p.junto),
                                 "opciones": [{"valor": o, "texto": _texto(o)} for o in p.opciones]}
@@ -289,6 +295,38 @@ def _trazos(pg):
             capas.setdefault(e.dxf.layer, []).append(
                 "M" + "L".join(f"{round(p.x, 2)} {round(p.y, 2)}" for p in pts))
     return {c: "".join(v) for c, v in capas.items()}
+
+
+def _sin_pillow():
+    """desarrollos/vista.py usa la geometría de iconos.py, que importa Pillow para las imágenes del catálogo. En el
+    navegador las imágenes van ya hechas (web/miniaturas/), así que alcanza con un PIL vacío para poder importarlo."""
+    import sys
+    import types
+    try:
+        import PIL  # noqa: F401
+        return
+    except ImportError:
+        pass
+    pil = types.ModuleType("PIL")
+    pil.Image = types.ModuleType("PIL.Image")
+    pil.ImageDraw = types.ModuleType("PIL.ImageDraw")
+    sys.modules.update({"PIL": pil, "PIL.Image": pil.Image, "PIL.ImageDraw": pil.ImageDraw})
+
+
+def vista_3d(id_, crudo_json, espesor, muesca):
+    """Armado en 3D de la figura (el visor de OPTIMAX2027: vista3d/modulos/desarrollos3d.js)."""
+    _sin_pillow()
+    from desarrollos.vista import FIGURAS, FORMAS, geometria
+    if id_ not in FIGURAS:
+        raise ValueError("Esta figura todavía no tiene vista 3D.")
+    g, v, t, m, piezas = _generar(id_, json.loads(crudo_json), espesor, muesca)
+    if g.id in FORMAS:
+        t = idioma.leer_num(espesor)
+        if t <= 0:
+            raise ValueError("El espesor debe ser mayor que 0.")
+    datos = geometria(g, v, t, piezas)
+    datos.update(tipo="desarrollo", figura=g.id, fondo="#eef1f4", titulo=_texto(g.nombre))
+    return json.dumps(datos)
 
 
 def vista_previa(id_, crudo_json, espesor, muesca):

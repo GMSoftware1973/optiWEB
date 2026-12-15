@@ -86,7 +86,7 @@ def armar(local=False):
         w.write_text(w.read_text(encoding="utf-8").replace("const LOCAL = false;", "const LOCAL = true;"), encoding="utf-8")
     # versión = huella de lo armado: el navegador no mezcla archivos viejos y nuevos de la caché
     huella = hashlib.sha256()
-    for ruta in sorted(DIST.glob("*.*")):
+    for ruta in sorted(p for p in DIST.rglob("*") if p.is_file() and "pyodide" not in p.parts):
         huella.update(ruta.read_bytes())
     version = huella.hexdigest()[:10]
     for nombre in ("index.html", "app.js", "worker.js"):

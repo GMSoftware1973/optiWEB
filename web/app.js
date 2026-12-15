@@ -667,7 +667,9 @@ async function abrirCrear() {
   const cats = {};
   for (const g of figuras) (cats[g.categoria] = cats[g.categoria] || []).push(g);
   $("#catalogo").innerHTML = Object.entries(cats).map(([c, gs]) => `<h4>${escapar(c)}</h4>` + gs.map((g) =>
-    `<button type="button" data-figura="${g.id}">${escapar(g.nombre)}${g.libre ? "" : ' <span class="sello-pro">PRO</span>'}</button>`
+    `<button type="button" data-figura="${g.id}" title="${escapar(g.descripcion)}">` +
+    `<img src="miniaturas/${g.id}.png?v=__VERSION__" alt="" width="176" height="108" loading="lazy">` +
+    `<span class="nombre-figura">${escapar(g.nombre)}${g.libre ? "" : ' <span class="sello-pro">PRO</span>'}</span></button>`
   ).join("")).join("");
   elegirFigura(figura ? figura.id : figuras[0].id);
   $("#dialogo-crear").showModal();
@@ -689,7 +691,9 @@ function elegirFigura(id) {
     return `<div class="fila-param" data-fila="${p.clave}"><p class="grupo-param" hidden></p>` +
       `<label class="campo"><span class="rotulo-param">${escapar(p.etiqueta)}</span>${unidad}${control}</label></div>`;
   }).join("");
-  $("#campo-espesor").hidden = !figura.usa_espesor;
+  // las formas básicas no usan el espesor para el dibujo, pero sí para verlas en 3D
+  $("#campo-espesor").hidden = !figura.usa_espesor && !figura.con_3d;
+  $("#btn-3d").hidden = !figura.con_3d;
   $("#campo-muesca").hidden = !figura.pliegues;
   $("#pro-crear").hidden = figura.libre;
   $("#btn-agregar-creada").disabled = !figura.libre;
@@ -743,6 +747,7 @@ async function previa() {
   for (const n of r.notas || []) notas.push([n.includes("⚠") ? "aviso" : "", n]);
   $("#notas-crear").replaceChildren(...notas.map(([c, t]) => Object.assign(document.createElement("li"), { className: c, textContent: t })));
   $("#btn-agregar-creada").disabled = !figura.libre || !!r.error || !!r.bloqueo;
+  $("#btn-3d").disabled = !!r.error || !!r.bloqueo;
   if (!r.piezas) { $("#previa").innerHTML = ""; $("#previa-leyenda").textContent = ""; return; }
   // piezas una al lado de la otra
   let x = 0;
@@ -783,6 +788,43 @@ $("#btn-agregar-creada").addEventListener("click", async () => {
     $("#notas-crear").replaceChildren(Object.assign(document.createElement("li"), { className: "error", textContent: e.message }));
   }
 });
+
+// Vista 3D del armado: el visor de optiMAX (vista3d/, copiado de OPTIMAX2027 por sincronizar_motor.py). El diálogo se
+// cierra mientras está abierto (un <dialog> modal queda por encima de todo) y vuelve al cerrar el visor.
+async function verEn3D() {
+  if (!figura || $("#btn-3d").disabled) return;
+  const boton = $("#btn-3d");
+  boton.disabled = true;
+  let datos;
+  try {
+    datos = await pedir("vista_3d", figura.id, crudo(), $("#crear-espesor").value, $("#crear-muesca").value);
+  } catch (e) {
+    $("#notas-crear").replaceChildren(Object.assign(document.createElement("li"), { className: "error", textContent: e.message }));
+    boton.disabled = false;
+    return;
+  }
+  const { abrirDesarrollo3D } = await import("./vista3d/modulos/desarrollos3d.js?v=__VERSION__");
+  $("#dialogo-crear").close();
+  const visto = new MutationObserver(() => {
+    const capa = $(".p-3d");
+    if (capa && !capa.dataset.titulo) {
+      capa.dataset.titulo = datos.titulo;
+      const t = Object.assign(document.createElement("strong"), { className: "p-3d-titulo", textContent: `Vista 3D · ${datos.titulo}` });
+      $(".p-completa-barra", capa).prepend(t);
+      if (matchMedia("(pointer: fine)").matches) {
+        $(".p-3d-ayuda", capa).textContent = "Arrastrá para girar · rueda para acercar · botón derecho para mover";
+      }
+    }
+    if (!capa) {
+      visto.disconnect();
+      boton.disabled = false;
+      $("#dialogo-crear").showModal();
+    }
+  });
+  visto.observe(document.body, { childList: true });
+  await abrirDesarrollo3D(datos);
+}
+$("#btn-3d").addEventListener("click", () => verEn3D().catch((e) => avisoError(e)));
 
 $("#btn-crear").addEventListener("click", () => { if (!calculando) abrirCrear().catch((e) => avisoError(e)); });
 for (const b of $$("dialog [data-cerrar]")) b.addEventListener("click", () => b.closest("dialog").close());
